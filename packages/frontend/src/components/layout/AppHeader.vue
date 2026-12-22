@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import HeaderGarland from "@/components/winter/HeaderGarland.vue";
+import SantaHat from "@/components/winter/SantaHat.vue";
 import { useAuth } from "@/composables/useAuth";
 import { cn } from "@/lib/utils";
+import { useWinter } from "@/lib/winter";
 import { Menu } from "lucide-vue-next";
 import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
@@ -15,6 +18,7 @@ import UserMenu from "./UserMenu.vue";
 const isDev = import.meta.env.DEV;
 
 const { isAdmin } = useAuth();
+const { active: isWinter } = useWinter();
 const route = useRoute();
 const mobileOpen = ref(false);
 
@@ -39,12 +43,19 @@ const isActive = (name: string) => route.matched.some(r => r.name === name || r.
 
 <template>
 	<header class="sticky top-0 z-40 border-b bg-background/85 backdrop-blur">
+		<HeaderGarland v-if="isWinter" />
 		<div class="mx-auto flex h-14 max-w-7xl items-center gap-6 px-4">
 			<RouterLink
 				:to="{ name: 'home' }"
 				class="flex items-baseline gap-2 font-hud text-lg uppercase transition-colors hover:text-hl"
 			>
-				<span>★ Beatrun</span>
+				<span>
+					★
+					<span class="relative">
+						Beatrun
+						<SantaHat v-if="isWinter" class="absolute -top-1.75 -left-1.5 w-4.5 -rotate-12" />
+					</span>
+				</span>
 				<span class="hidden text-sm text-muted-foreground sm:inline">{{ $t("header.subtitle") }}</span>
 			</RouterLink>
 

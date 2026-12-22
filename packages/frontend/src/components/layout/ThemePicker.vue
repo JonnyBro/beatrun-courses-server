@@ -2,6 +2,7 @@
 import { Button } from "@/components/ui/button";
 import {
 	DropdownMenu,
+	DropdownMenuCheckboxItem,
 	DropdownMenuContent,
 	DropdownMenuLabel,
 	DropdownMenuRadioGroup,
@@ -10,9 +11,11 @@ import {
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { themes, useTheme, type ThemeName } from "@/lib/theme";
+import { useWinter } from "@/lib/winter";
 import { Palette } from "lucide-vue-next";
 
 const { theme } = useTheme();
+const { isSeason, enabled: winterEnabled } = useWinter();
 
 const select = (value: unknown) => (theme.value = value as ThemeName);
 </script>
@@ -42,6 +45,13 @@ const select = (value: unknown) => (theme.value = value as ThemeName);
 					<span class="font-hud uppercase">{{ t.label }}</span>
 				</DropdownMenuRadioItem>
 			</DropdownMenuRadioGroup>
+
+			<template v-if="isSeason">
+				<DropdownMenuSeparator />
+				<DropdownMenuCheckboxItem v-model="winterEnabled" class="font-hud uppercase" @select.prevent>
+					{{ $t("header.winter") }}
+				</DropdownMenuCheckboxItem>
+			</template>
 		</DropdownMenuContent>
 	</DropdownMenu>
 </template>
