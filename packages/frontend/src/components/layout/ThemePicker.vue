@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { themes, useTheme, type ThemeName } from "@/lib/theme";
 import { useWinter } from "@/lib/winter";
-import { Palette } from "lucide-vue-next";
+import { Palette } from "@lucide/vue";
 
 const { theme } = useTheme();
 const { isSeason, enabled: winterEnabled } = useWinter();

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useAuth } from "@/composables/useAuth";
 import { formatDateTime } from "@/lib/format";
-import { Ban } from "lucide-vue-next";
+import { Ban } from "@lucide/vue";
 
 const { me } = useAuth();
 </script>

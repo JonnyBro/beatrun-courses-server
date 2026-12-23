@@ -7,11 +7,20 @@ import fastifyPlugin from "fastify-plugin";
 const MAX_AGE = 30 * 24 * 60 * 60 * 1000;
 const RENEW_AFTER = 24 * 60 * 60 * 1000;
 
-type StoredSession = { _id: string; data: string; expiresAt: Date };
+type StoredSession = { _id: string; data: string; generation?: string; expiresAt: Date };
+
+const getGeneration = (sid: string, session: Session) =>
+	(session as { __fastifySessionMetadata?: { generation: string } }).__fastifySessionMetadata?.generation ?? sid;
 
 /** Sessions outlive restarts, a TTL index on expiresAt removes the old ones */
 const createStore = (fastify: FastifyInstance) => {
 	const collection = () => fastify.getCollection("sessions")!;
+
+	const serialize = (sid: string, session: Session) => ({
+		data: JSON.stringify(session),
+		generation: getGeneration(sid, session),
+		expiresAt: new Date(session.cookie.expires ?? Date.now() + MAX_AGE),
+	});
 
 	return {
 		get: (sid: string, callback: (err: unknown, session?: Session | null) => void) => {
@@ -25,13 +34,23 @@ const createStore = (fastify: FastifyInstance) => {
 				.catch((e: unknown) => callback(e));
 		},
 		set: (sid: string, session: Session, callback: (err?: unknown) => void) => {
-			const expiresAt = new Date(session.cookie.expires ?? Date.now() + MAX_AGE);
+			collection()
+				.replaceOne({ _id: sid as never }, serialize(sid, session), { upsert: true })
+				.then(() => callback())
+				.catch((e: unknown) => callback(e));
+		},
+		// Required by the plugin, so a late request can't bring back a session that was logged out
+		compareAndSet: (sid: string, expected: string, session: Session, callback: (err?: unknown) => void) => {
+			// Older sessions have no generation field, the plugin uses the id for them
+			const generation = expected === sid ? { $in: [sid, null] } : expected;
 
 			collection()
-				.replaceOne({ _id: sid as never }, { data: JSON.stringify(session), expiresAt } as never, {
-					upsert: true,
+				.replaceOne({ _id: sid as never, generation }, serialize(sid, session))
+				.then(res => {
+					if (res.matchedCount) return callback();
+
+					callback(Object.assign(new Error("The session does not exist or has changed"), { code: "ENOENT" }));
 				})
-				.then(() => callback())
 				.catch((e: unknown) => callback(e));
 		},
 		destroy: (sid: string, callback: (err?: unknown) => void) => {

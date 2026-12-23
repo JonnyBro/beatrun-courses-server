@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/composables/useAuth";
-import { KeyRound } from "lucide-vue-next";
+import { KeyRound } from "@lucide/vue";
 import { useRoute } from "vue-router";
 
 const { me } = useAuth();

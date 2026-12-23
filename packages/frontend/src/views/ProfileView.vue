@@ -29,7 +29,7 @@ import {
 } from "@/lib/format";
 import { keepPreviousData, useQuery } from "@tanstack/vue-query";
 import { AxiosError } from "axios";
-import { ExternalLink } from "lucide-vue-next";
+import { ExternalLink } from "@lucide/vue";
 import { computed, nextTick, ref, watch, watchEffect } from "vue";
 import { useRoute } from "vue-router";
 

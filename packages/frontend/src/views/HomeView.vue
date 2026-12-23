@@ -15,7 +15,7 @@ import { useRouteQuery } from "@/composables/useRouteQuery";
 import { formatCompact } from "@/lib/format";
 import { keepPreviousData, useQuery } from "@tanstack/vue-query";
 import { watchDebounced } from "@vueuse/core";
-import { Search, X } from "lucide-vue-next";
+import { Search, X } from "@lucide/vue";
 import { computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 

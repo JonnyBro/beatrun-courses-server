@@ -6,7 +6,7 @@ import SantaHat from "@/components/winter/SantaHat.vue";
 import { useAuth } from "@/composables/useAuth";
 import { cn } from "@/lib/utils";
 import { useWinter } from "@/lib/winter";
-import { Menu } from "lucide-vue-next";
+import { Menu } from "@lucide/vue";
 import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { DiscordIcon, GitHubIcon } from "vue3-simple-icons";

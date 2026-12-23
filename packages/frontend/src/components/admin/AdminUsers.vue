@@ -33,7 +33,7 @@ import { displayName, formatDate, formatDateTime, steamProfileUrl } from "@/lib/
 import { getErrorMessage } from "@/plugins/axios";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { refDebounced } from "@vueuse/core";
-import { Ban, Ellipsis, ExternalLink, LoaderCircle, Search, Shield, ShieldOff, Trash2, Undo2 } from "lucide-vue-next";
+import { Ban, Ellipsis, ExternalLink, LoaderCircle, Search, Shield, ShieldOff, Trash2, Undo2 } from "@lucide/vue";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";

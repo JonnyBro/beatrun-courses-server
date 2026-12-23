@@ -30,7 +30,7 @@ import {
 import { getErrorMessage } from "@/plugins/axios";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { AxiosError } from "axios";
-import { ExternalLink, FileUp, Trash2 } from "lucide-vue-next";
+import { ExternalLink, FileUp, Trash2 } from "@lucide/vue";
 import { computed, ref, watchEffect } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";

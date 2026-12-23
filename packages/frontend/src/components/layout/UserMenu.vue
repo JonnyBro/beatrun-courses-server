@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/composables/useAuth";
 import { displayName } from "@/lib/format";
-import { Gamepad2, LogOut, Shield, User } from "lucide-vue-next";
+import { Gamepad2, LogOut, Shield, User } from "@lucide/vue";
 import { useRoute } from "vue-router";
 import { SteamIcon } from "vue3-simple-icons";
 

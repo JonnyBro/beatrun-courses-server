@@ -18,7 +18,7 @@ import { ME_QUERY_KEY } from "@/composables/useAuth";
 import { formatDateTime, formatRelative } from "@/lib/format";
 import { getErrorMessage } from "@/plugins/axios";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
-import { Gamepad2, KeyRound, LoaderCircle, Pencil, Unplug } from "lucide-vue-next";
+import { Gamepad2, KeyRound, LoaderCircle, Pencil, Unplug } from "@lucide/vue";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";

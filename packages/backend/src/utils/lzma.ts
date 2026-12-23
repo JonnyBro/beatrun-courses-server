@@ -10,7 +10,7 @@ const SIZE_OFFSET = 5;
 export class CourseTooBigError extends Error {}
 
 /** undefined when the data is not a valid LZMA stream */
-export const decompressCourse = async (raw: Buffer) => {
+export const decompressCourse = async (raw: Buffer<ArrayBuffer>) => {
 	if (raw.length < HEADER_SIZE) return;
 
 	// lc/lp/pb packed into one byte can't go past 224, and nothing sane uses a dictionary over 1 GB

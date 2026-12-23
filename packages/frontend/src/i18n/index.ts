@@ -72,7 +72,7 @@ export const i18n = createI18n({
 	legacy: false,
 	locale: (saved && findLocale(saved)) || detectBrowserLocale(),
 	fallbackLocale: FALLBACK_LOCALE,
-	messages: messages as Record<string, MessageSchema>,
+	messages,
 	pluralRules: Object.fromEntries(locales.map(l => [l.code, pluralRule(l.code)])),
 	missingWarn: import.meta.env.DEV,
 	fallbackWarn: false,

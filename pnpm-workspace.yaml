@@ -3,6 +3,5 @@ packages:
 
 onlyBuiltDependencies:
   - '@tailwindcss/oxide'
-  - ejs
   - esbuild
   - vue-demi

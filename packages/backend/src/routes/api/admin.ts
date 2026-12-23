@@ -134,7 +134,7 @@ const router = (fastify: FastifyInstance, _options: object) => {
 				...(body.ban === null && target.ban && { unban: target.ban.reason }),
 			});
 
-			reply.status(200).send({ code: reply.statusCode, data: toPublicUser(res as User) });
+			reply.status(200).send({ code: reply.statusCode, data: toPublicUser(res) });
 		},
 	);
 

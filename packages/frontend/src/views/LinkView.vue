@@ -5,7 +5,7 @@ import { useAuth } from "@/composables/useAuth";
 import { getErrorMessage } from "@/plugins/axios";
 import { useMutation, useQuery } from "@tanstack/vue-query";
 import { AxiosError } from "axios";
-import { CircleCheck, TriangleAlert } from "lucide-vue-next";
+import { CircleCheck, TriangleAlert } from "@lucide/vue";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 import { SteamIcon } from "vue3-simple-icons";
