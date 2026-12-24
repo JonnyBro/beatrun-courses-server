@@ -120,8 +120,8 @@
 }
 
 /*
- * The solid block is the panel's own left border, so it follows rounded corners
- * in the Courses themes instead of leaving a gap next to them.
+ * The browser cuts the joint of a thick and a thin border at an angle, so ::before covers the thick one.
+ * Don't put overflow on the same element, it hides ::before.
  * The doubled selector beats the 1px border from hud-panel regardless of utility order
  */
 @utility hud-edge {
@@ -130,6 +130,17 @@
 		border-left-width: 6px;
 		border-left-style: solid;
 		border-left-color: var(--edge);
+	}
+
+	&::before {
+		content: "";
+		position: absolute;
+		inset: -1px auto -1px -6px;
+		border-left: 6px solid;
+		/* Inherited so it follows hover:border-* on the panel */
+		border-left-color: inherit;
+		border-radius: var(--radius) 0 0 var(--radius);
+		pointer-events: none;
 	}
 }
 

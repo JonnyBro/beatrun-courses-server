@@ -75,7 +75,7 @@ const rowClass = (steamId: string) => cn(me.value?.steamId === steamId && "bg-hl
 				/>
 				<template v-else>
 					<div
-						class="hud-panel hud-edge overflow-x-auto"
+						class="hud-panel hud-edge *:rounded-r-[inherit]"
 						:class="players.isPlaceholderData.value && 'opacity-60'"
 					>
 						<Table>
@@ -129,7 +129,7 @@ const rowClass = (steamId: string) => cn(me.value?.steamId === steamId && "bg-hl
 				<EmptyState v-else-if="!creators.data.value?.items.length" :title="$t('leaderboard.emptyCreators')" />
 				<template v-else>
 					<div
-						class="hud-panel hud-edge overflow-x-auto"
+						class="hud-panel hud-edge *:rounded-r-[inherit]"
 						:class="creators.isPlaceholderData.value && 'opacity-60'"
 					>
 						<Table>
