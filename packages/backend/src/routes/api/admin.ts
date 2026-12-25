@@ -294,6 +294,7 @@ const router = (fastify: FastifyInstance, _options: object) => {
 					player: toPublicUser(users.get(r.steamId), { steamId: r.steamId }),
 					time: r.time,
 					splits: r.splits,
+					settings: r.settings ?? null,
 					reason: r.reason,
 					createdAt: r.createdAt,
 				})),
@@ -322,7 +323,7 @@ const router = (fastify: FastifyInstance, _options: object) => {
 				return reply.status(404).send({ code: reply.statusCode, message: "Course not found" });
 			}
 
-			await saveRecord(fastify, pending.courseCode, pending.steamId, pending.time);
+			await saveRecord(fastify, pending.courseCode, pending.steamId, pending.time, pending.settings ?? null);
 			await logAdminAction(fastify, req.webUser!, "pending.approve", pending.courseCode, {
 				player: pending.steamId,
 				time: pending.time,

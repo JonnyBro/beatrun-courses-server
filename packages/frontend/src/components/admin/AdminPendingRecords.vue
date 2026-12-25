@@ -7,6 +7,7 @@ import ErrorState from "@/components/common/ErrorState.vue";
 import Hint from "@/components/common/Hint.vue";
 import PaginationBar from "@/components/common/PaginationBar.vue";
 import UserLink from "@/components/common/UserLink.vue";
+import RunSettings from "@/components/course/RunSettings.vue";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -86,6 +87,7 @@ const splitsText = (record: PendingRecord) =>
 							<TableHead>{{ $t("table.player") }}</TableHead>
 							<TableHead>{{ $t("table.course") }}</TableHead>
 							<TableHead class="text-right">{{ $t("table.time") }}</TableHead>
+							<TableHead class="text-right">{{ $t("table.settings") }}</TableHead>
 							<TableHead class="sm:max-lg:hidden">{{ $t("admin.pending.reason") }}</TableHead>
 							<TableHead class="text-right sm:max-md:hidden">{{ $t("table.updated") }}</TableHead>
 							<TableHead class="w-24" />
@@ -107,6 +109,9 @@ const splitsText = (record: PendingRecord) =>
 								<Hint :text="splitsText(record)">
 									<span class="cursor-help">{{ formatTime(record.time) }}</span>
 								</Hint>
+							</TableCell>
+							<TableCell :data-label="$t('table.settings')" class="text-right">
+								<RunSettings :settings="record.settings" />
 							</TableCell>
 							<TableCell
 								:data-label="$t('admin.pending.reason')"

@@ -163,6 +163,7 @@
 		"user": "Пользователь",
 		"time": "Время",
 		"gap": "Отставание",
+		"settings": "Настройки",
 		"points": "Очки",
 		"runs": "Забеги",
 		"runsOn": "Забегов на них",
@@ -178,6 +179,38 @@
 		"joined": "С нами с",
 		"uploaded": "Загружен",
 		"updated": "Обновлено"
+	},
+	"runSettings": {
+		"default": "Стандартные",
+		"custom": "Изменено: {n}",
+		"switched": "Менялись в забеге",
+		"unknown": "Неизвестно",
+		"changedText": "Настройки менялись во время забега. Здесь те, с которыми он начался.",
+		"on": "Вкл.",
+		"off": "Выкл.",
+		"kickGlitchModes": {
+			"off": "Выключен",
+			"original": "Оригинал",
+			"mirrorsEdge": "Как в Mirror's Edge"
+		},
+		"names": {
+			"purist": "Режим Purist",
+			"puristWallrun": "\"Реалистичный\" бег по стенам",
+			"kickGlitch": "Kick Glitch",
+			"speedLimit": "Ограничение скорости",
+			"gravity": "Гравитация",
+			"airAccelerate": "Ускорение в воздухе",
+			"overdrive": "Overdrive",
+			"rollSpeedLoss": "Потеря скорости при перекате",
+			"dropkick": "Дропкик",
+			"quakeJump": "Quake Jump",
+			"sideStep": "Side Step",
+			"totsugeki": "Totsugeki",
+			"totsugekiSpam": "Спам Totsugeki",
+			"totsugekiHeading": "Totsugeki вверх и вниз",
+			"totsugekiDir": "Направление Totsugeki",
+			"quickturnGround": "Разворот на земле"
+		}
 	},
 	"leaderboard": {
 		"title": "Таблица лидеров",

@@ -163,6 +163,7 @@
 		"user": "User",
 		"time": "Time",
 		"gap": "Gap",
+		"settings": "Settings",
 		"points": "Points",
 		"runs": "Runs",
 		"runsOn": "Runs on them",
@@ -178,6 +179,38 @@
 		"joined": "Joined",
 		"uploaded": "Uploaded",
 		"updated": "Updated"
+	},
+	"runSettings": {
+		"default": "Default",
+		"custom": "Changed: {n}",
+		"switched": "Switched mid-run",
+		"unknown": "Unknown",
+		"changedText": "Settings were switched during the run. These are the ones it started with.",
+		"on": "On",
+		"off": "Off",
+		"kickGlitchModes": {
+			"off": "Off",
+			"original": "Original",
+			"mirrorsEdge": "Mirror's Edge style"
+		},
+		"names": {
+			"purist": "Purist mode",
+			"puristWallrun": "\"Realistic\" wallrunning",
+			"kickGlitch": "Kick glitch",
+			"speedLimit": "Speed limit",
+			"gravity": "Gravity",
+			"airAccelerate": "Air acceleration",
+			"overdrive": "Overdrive",
+			"rollSpeedLoss": "Lose speed on roll",
+			"dropkick": "Dropkick",
+			"quakeJump": "Quake jump",
+			"sideStep": "Side step",
+			"totsugeki": "Totsugeki",
+			"totsugekiSpam": "Totsugeki spam",
+			"totsugekiHeading": "Totsugeki up and down",
+			"totsugekiDir": "Totsugeki direction",
+			"quickturnGround": "Quickturn on the ground"
+		}
 	},
 	"leaderboard": {
 		"title": "Leaderboard",

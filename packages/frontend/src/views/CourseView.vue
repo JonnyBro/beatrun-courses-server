@@ -10,6 +10,7 @@ import SectionTitle from "@/components/common/SectionTitle.vue";
 import StatTile from "@/components/common/StatTile.vue";
 import UserLink from "@/components/common/UserLink.vue";
 import CoursePreview from "@/components/course/CoursePreview.vue";
+import RunSettings from "@/components/course/RunSettings.vue";
 import UpdateCourseDialog from "@/components/course/UpdateCourseDialog.vue";
 import HudIcon from "@/components/icons/HudIcon.vue";
 import { Button } from "@/components/ui/button";
@@ -330,6 +331,7 @@ const isMine = (steamId: string) => me.value?.steamId === steamId;
 								<TableHead>{{ $t("table.player") }}</TableHead>
 								<TableHead class="text-right">{{ $t("table.time") }}</TableHead>
 								<TableHead class="text-right">{{ $t("table.gap") }}</TableHead>
+								<TableHead class="text-right">{{ $t("table.settings") }}</TableHead>
 								<TableHead class="text-right sm:max-md:hidden">{{ $t("table.points") }}</TableHead>
 								<TableHead class="text-right sm:max-md:hidden">{{ $t("table.runs") }}</TableHead>
 								<TableHead class="text-right sm:max-lg:hidden">{{ $t("table.when") }}</TableHead>
@@ -353,6 +355,12 @@ const isMine = (steamId: string) => me.value?.steamId === steamId;
 									class="text-right font-hud text-base text-muted-foreground max-sm:empty:hidden"
 								>
 									{{ formatGap(record.time, course.data.value.bestTime ?? record.time) ?? "" }}
+								</TableCell>
+								<TableCell :data-label="$t('table.settings')" class="text-right">
+									<RunSettings
+										:settings="record.settings"
+										:speed-limit="course.data.value.speedLimit || 325"
+									/>
 								</TableCell>
 								<TableCell
 									:data-label="$t('table.points')"

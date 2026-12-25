@@ -61,12 +61,40 @@ export interface Course extends mongodb.WithId<mongodb.BSON.Document> {
 	crc?: string;
 }
 
+/** Game settings a run was made with, reported by the game */
+export interface RunSettings {
+	/** Purist Mode, turned on by the player or by the server */
+	purist?: boolean;
+	puristWallrun?: boolean;
+	/** 0 is off, 1 is the original one, 2 is Mirror's Edge style */
+	kickGlitch?: number;
+	speedLimit?: number;
+	/** sv_gravity */
+	gravity?: number;
+	/** sv_airaccelerate */
+	airAccelerate?: number;
+	overdrive?: boolean;
+	rollSpeedLoss?: boolean;
+	dropkick?: boolean;
+	quakeJump?: boolean;
+	sideStep?: boolean;
+	totsugeki?: boolean;
+	totsugekiSpam?: boolean;
+	totsugekiHeading?: boolean;
+	totsugekiDir?: boolean;
+	quickturnGround?: boolean;
+	/** Something was switched during the run, the rest are the values from its start */
+	changed?: boolean;
+}
+
 /** Best time of a player on a course. One document per (courseCode, steamId) pair. */
 export interface CourseRecord extends mongodb.WithId<mongodb.BSON.Document> {
 	courseCode: string;
 	steamId: string;
 	/** Best time in seconds */
 	time: number;
+	/** Settings of the best run, missing or null when the game didn't send them */
+	settings?: RunSettings | null;
 	/** How many times the player has finished the course */
 	runs: number;
 	createdAt: number;
@@ -80,6 +108,7 @@ export interface PendingRecord extends mongodb.WithId<mongodb.BSON.Document> {
 	time: number;
 	/** Time between checkpoints, the first one is from the start */
 	splits: number[];
+	settings?: RunSettings | null;
 	reason: string;
 	createdAt: number;
 }

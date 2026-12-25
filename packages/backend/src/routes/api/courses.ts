@@ -5,7 +5,7 @@ import { getUserFromToken } from "@/utils/devices.js";
 import { generateCode, randomNum } from "@/utils/functions.js";
 import { limits } from "@/plugins/rateLimit.js";
 import { compressCourse, CourseTooBigError, decompressCourse, MAX_COURSE_SIZE } from "@/utils/lzma.js";
-import { checkRun, parseSplits, savePendingRecord, saveRecord } from "@/utils/records.js";
+import { checkRun, parseSettings, parseSplits, savePendingRecord, saveRecord } from "@/utils/records.js";
 import {
 	courseWorth,
 	decodeCourseData,
@@ -390,6 +390,7 @@ const router = (fastify: FastifyInstance, _options: object) => {
 					properties: {
 						time: { type: "number" },
 						splits: { type: "string", maxLength: 16384 },
+						settings: { type: "string", maxLength: 4096 },
 					},
 				},
 			},
@@ -422,7 +423,7 @@ const router = (fastify: FastifyInstance, _options: object) => {
 			if (!course) return reply.status(404).send({ code: reply.statusCode, message: "Course not found" });
 
 			const code = course.code;
-			const body = req.body as { time: number; splits?: string };
+			const body = req.body as { time: number; splits?: string; settings?: string };
 			const time = body.time;
 			if (!Number.isFinite(time) || time <= 0 || time > 24 * 60 * 60) {
 				return reply.status(400).send({ code: reply.statusCode, message: "Invalid time" });
@@ -438,6 +439,12 @@ const router = (fastify: FastifyInstance, _options: object) => {
 			const splits = parseSplits(body.splits);
 			if (!splits) return reply.status(400).send({ code: reply.statusCode, message: "Invalid checkpoint times" });
 
+			// Versions of the game before run settings don't send them
+			const settings = body.settings === undefined ? null : parseSettings(body.settings);
+			if (settings === undefined) {
+				return reply.status(400).send({ code: reply.statusCode, message: "Invalid run settings" });
+			}
+
 			const check = checkRun(decodeCourseData(course), time, splits);
 
 			if (!check.ok && "reject" in check) {
@@ -445,7 +452,7 @@ const router = (fastify: FastifyInstance, _options: object) => {
 			}
 
 			if (!check.ok) {
-				await savePendingRecord(fastify, code, user.steamId, time, splits, check.flag);
+				await savePendingRecord(fastify, code, user.steamId, time, splits, settings, check.flag);
 
 				return reply.status(202).send({
 					code: reply.statusCode,
@@ -454,7 +461,7 @@ const router = (fastify: FastifyInstance, _options: object) => {
 				});
 			}
 
-			const { isPersonalBest, best, position } = await saveRecord(fastify, code, user.steamId, time);
+			const { isPersonalBest, best, position } = await saveRecord(fastify, code, user.steamId, time, settings);
 
 			reply.status(200).send({
 				code: reply.statusCode,
@@ -599,6 +606,7 @@ const router = (fastify: FastifyInstance, _options: object) => {
 					id: own._id.toString(),
 					position: (await records.countDocuments({ ...filter, time: { $lt: own.time } })) + 1,
 					time: own.time,
+					settings: own.settings ?? null,
 					runs: own.runs,
 					updatedAt: own.updatedAt,
 					points: recordPoints(own.time, best?.time ?? own.time, total),
@@ -614,6 +622,7 @@ const router = (fastify: FastifyInstance, _options: object) => {
 					position: skip + i + 1,
 					player: toPublicUser(users.get(r.steamId), { steamId: r.steamId }),
 					time: r.time,
+					settings: r.settings ?? null,
 					runs: r.runs,
 					updatedAt: r.updatedAt,
 					points: recordPoints(r.time, best?.time ?? r.time, total),

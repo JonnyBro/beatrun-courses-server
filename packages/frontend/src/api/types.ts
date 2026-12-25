@@ -86,11 +86,38 @@ export type MapInfo = {
 	count: number;
 };
 
+export type RunSettings = {
+	/** Purist Mode, turned on by the player or by the server */
+	purist?: boolean;
+	puristWallrun?: boolean;
+	/** 0 is off, 1 is the original one, 2 is Mirror's Edge style */
+	kickGlitch?: number;
+	speedLimit?: number;
+	/** sv_gravity */
+	gravity?: number;
+	/** sv_airaccelerate */
+	airAccelerate?: number;
+	overdrive?: boolean;
+	rollSpeedLoss?: boolean;
+	dropkick?: boolean;
+	quakeJump?: boolean;
+	sideStep?: boolean;
+	totsugeki?: boolean;
+	totsugekiSpam?: boolean;
+	totsugekiHeading?: boolean;
+	totsugekiDir?: boolean;
+	quickturnGround?: boolean;
+	/** Something was switched during the run, the rest are the values from its start */
+	changed?: boolean;
+};
+
 export type CourseRecord = {
 	id: string;
 	position: number;
 	player: PublicUser;
 	time: number;
+	/** null for runs from older versions of the game */
+	settings: RunSettings | null;
 	runs: number;
 	updatedAt: number;
 	points: number;
@@ -176,6 +203,7 @@ export type PendingRecord = {
 	player: PublicUser;
 	time: number;
 	splits: number[];
+	settings: RunSettings | null;
 	reason: string;
 	createdAt: number;
 };

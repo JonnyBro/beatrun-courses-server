@@ -1,4 +1,4 @@
-import { CourseData, CourseRecord } from "@/types.js";
+import { CourseData, CourseRecord, RunSettings } from "@/types.js";
 import { parseVector } from "@/utils/courseValidation.js";
 import { getBannedSteamIds } from "@/utils/web.js";
 import { FastifyInstance } from "fastify";
@@ -26,6 +26,53 @@ export const parseSplits = (raw: unknown) => {
 		if (!splits.every(s => typeof s === "number" && Number.isFinite(s) && s >= 0)) return;
 
 		return splits as number[];
+	} catch {
+		return;
+	}
+};
+
+const BOOLEAN_SETTINGS = [
+	"purist",
+	"puristWallrun",
+	"overdrive",
+	"rollSpeedLoss",
+	"dropkick",
+	"quakeJump",
+	"sideStep",
+	"totsugeki",
+	"totsugekiSpam",
+	"totsugekiHeading",
+	"totsugekiDir",
+	"quickturnGround",
+	"changed",
+] as const;
+const NUMBER_SETTINGS = ["kickGlitch", "speedLimit", "gravity", "airAccelerate"] as const;
+
+/** Unknown settings are dropped, so a newer game can send more of them */
+export const parseSettings = (raw: unknown) => {
+	if (typeof raw !== "string") return;
+
+	try {
+		const input = JSON.parse(raw) as Record<string, unknown> | null;
+		if (!input || typeof input !== "object" || Array.isArray(input)) return;
+
+		const settings: RunSettings = {};
+
+		for (const key of BOOLEAN_SETTINGS) {
+			const value = input[key];
+			if (value === undefined) continue;
+			if (typeof value !== "boolean") return;
+			settings[key] = value;
+		}
+
+		for (const key of NUMBER_SETTINGS) {
+			const value = input[key];
+			if (value === undefined) continue;
+			if (typeof value !== "number" || !Number.isFinite(value)) return;
+			settings[key] = value;
+		}
+
+		return settings;
 	} catch {
 		return;
 	}
@@ -75,7 +122,13 @@ export const checkRun = (data: CourseData | undefined, time: number, splits: num
 };
 
 /** Keeps the best time of a player on a course and returns where it puts them */
-export const saveRecord = async (fastify: FastifyInstance, code: string, steamId: string, time: number) => {
+export const saveRecord = async (
+	fastify: FastifyInstance,
+	code: string,
+	steamId: string,
+	time: number,
+	settings: RunSettings | null,
+) => {
 	const records = fastify.getCollection("records")!;
 	const now = Date.now();
 	const previous = (await records.findOne({ courseCode: code, steamId })) as CourseRecord | null;
@@ -86,7 +139,7 @@ export const saveRecord = async (fastify: FastifyInstance, code: string, steamId
 		{
 			$inc: { runs: 1 },
 			$setOnInsert: { createdAt: now },
-			...(isPersonalBest ? { $set: { time, updatedAt: now } } : {}),
+			...(isPersonalBest ? { $set: { time, settings, updatedAt: now } } : {}),
 		},
 		{ upsert: true },
 	);
@@ -107,6 +160,7 @@ export const savePendingRecord = async (
 	steamId: string,
 	time: number,
 	splits: number[],
+	settings: RunSettings | null,
 	reason: string,
 ) => {
 	const pending = fastify.getCollection("pendingRecords")!;
@@ -115,7 +169,7 @@ export const savePendingRecord = async (
 
 	await pending.updateOne(
 		{ courseCode: code, steamId },
-		{ $set: { time, splits, reason, createdAt: Date.now() } },
+		{ $set: { time, splits, settings, reason, createdAt: Date.now() } },
 		{ upsert: true },
 	);
 };
