@@ -68,6 +68,8 @@ const GRAVITY = 1500;
 const ROLL_FRICTION = 2.5;
 const MAX_SPEED = 1600;
 const MAX_THROW = 2200;
+/** Lower than sideways, a flick of the wrist always goes up a bit and the ball would fly over the whole page */
+const MAX_THROW_UP = 900;
 /** Falling slower than this doesn't break the ball */
 const SMASH_SPEED = 160;
 /** Upward cursor speed that throws the ball into the air */
@@ -78,6 +80,8 @@ const SWEEP_DISTANCE = 10;
 const STICKINESS = 0.35;
 /** Seconds the snow needs to mostly cover a track or level a pile */
 const SETTLE_TIME = 45;
+/** The same for covering tracks in heavy snow, piles still level at the usual speed */
+const HEAVY_SETTLE_TIME = 25;
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), Math.max(min, max));
 
@@ -91,6 +95,9 @@ export const createSnowfield = () => {
 	let held: Snowball | null = null;
 	let grip: { x: number; y: number } | null = null;
 	let sweep = 0;
+	let isHeavy = false;
+
+	const setHeavy = (value: boolean) => void (isHeavy = value);
 
 	const restDepth = ({ depths, seed, hasRoof }: Ledge, column: number) => {
 		if (hasRoof) return 0;
@@ -225,6 +232,8 @@ export const createSnowfield = () => {
 		held = ball;
 		grip = null;
 		ball.ledge = null;
+		ball.vx = 0;
+		ball.vy = 0;
 	};
 
 	const drop = (vx: number, vy: number) => {
@@ -238,7 +247,7 @@ export const createSnowfield = () => {
 
 		takeOff(ball);
 		ball.vx = clamp(vx, -MAX_THROW, MAX_THROW);
-		ball.vy = clamp(vy, -MAX_THROW, MAX_THROW);
+		ball.vy = clamp(vy, -MAX_THROW_UP, MAX_THROW);
 	};
 
 	const roll = (ball: Snowball, ledge: Ledge, dt: number) => {
@@ -291,7 +300,11 @@ export const createSnowfield = () => {
 		ball.x += ball.vx * dt;
 		ball.y += ball.vy * dt;
 
-		if (ball.x < -ball.r || ball.x > width + ball.r || ball.y - ball.r > height) return remove(ball);
+		if (ball.y - ball.r > height) return remove(ball);
+
+		// The ball comes back from the other side
+		if (ball.x < -ball.r) ball.x = width + ball.r;
+		else if (ball.x > width + ball.r) ball.x = -ball.r;
 
 		const target = ball.vy > 0 ? findLanding(ball, lastBottom) : null;
 		if (target) {
@@ -315,7 +328,8 @@ export const createSnowfield = () => {
 
 		if (!ball.ledge) return;
 		if (ball.r < MIN_RADIUS) return crumble(ball, ball.ledge);
-		if (!cursor || cursor.vy > -THROW_SPEED) return;
+		// A fast sweep along the panel is never perfectly level, it should only roll the ball
+		if (!cursor || cursor.vy > -THROW_SPEED || -cursor.vy < Math.abs(cursor.vx) * 0.5) return;
 
 		takeOff(ball);
 		ball.vx = clamp(cursor.vx * 0.7, -MAX_SPEED, MAX_SPEED);
@@ -376,11 +390,12 @@ export const createSnowfield = () => {
 	};
 
 	const settle = (ledge: Ledge, dt: number) => {
-		const share = 1 - Math.exp(-dt / SETTLE_TIME);
+		const levelShare = 1 - Math.exp(-dt / SETTLE_TIME);
+		const growShare = isHeavy ? 1 - Math.exp(-dt / HEAVY_SETTLE_TIME) : levelShare;
 		for (let i = 0; i < ledge.depths.length; i++) {
 			const missing = restDepth(ledge, i) - ledge.depths[i];
 			if (Math.abs(missing) < 0.05) continue;
-			ledge.depths[i] += missing * share;
+			ledge.depths[i] += missing * (missing > 0 ? growShare : levelShare);
 			ledge.isDirty = true;
 		}
 	};
@@ -443,7 +458,9 @@ export const createSnowfield = () => {
 		ctx.globalAlpha = 1;
 	};
 
-	return { ledges, balls, setPanels, place, grab, drop, step, drawLedge, drawPuffs };
+	const hasPuffs = () => puffs.length > 0;
+
+	return { ledges, balls, setHeavy, setPanels, place, grab, drop, step, drawLedge, drawPuffs, hasPuffs };
 };
 
 interface Flake {
@@ -454,23 +471,33 @@ interface Flake {
 	phase: number;
 }
 
+const HEAVY_SNOW = 4;
+
 export const createSnowfall = () => {
 	let width = 0;
 	let height = 0;
 	let time = 0;
+	let isHeavy = false;
 	let flakes: Flake[] = [];
+
+	const createFlake = (): Flake => ({
+		x: Math.random() * width,
+		y: Math.random() * height,
+		depth: Math.random(),
+		phase: Math.random() * Math.PI * 2,
+	});
+
+	const flakeCount = () => Math.min(90, Math.round((width * height) / 24_000)) * (isHeavy ? HEAVY_SNOW : 1);
 
 	const resize = (newWidth: number, newHeight: number) => {
 		width = newWidth;
 		height = newHeight;
+		flakes = Array.from({ length: flakeCount() }, createFlake);
+	};
 
-		const count = Math.min(90, Math.round((width * height) / 24_000));
-		flakes = Array.from({ length: count }, () => ({
-			x: Math.random() * width,
-			y: Math.random() * height,
-			depth: Math.random(),
-			phase: Math.random() * Math.PI * 2,
-		}));
+	const setHeavy = (value: boolean) => {
+		isHeavy = value;
+		flakes = Array.from({ length: flakeCount() }, (_, i) => flakes[i] ?? createFlake());
 	};
 
 	const draw = (ctx: CanvasRenderingContext2D, color: string, dt: number) => {
@@ -495,5 +522,5 @@ export const createSnowfall = () => {
 		ctx.globalAlpha = 1;
 	};
 
-	return { resize, draw };
+	return { resize, setHeavy, draw };
 };

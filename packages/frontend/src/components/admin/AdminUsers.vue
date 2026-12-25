@@ -137,12 +137,12 @@ const removal = useMutation({
 		</div>
 		<EmptyState v-else-if="!users.data.value?.items.length" :title="$t('admin.users.empty')" />
 		<template v-else>
-			<div class="hud-panel overflow-x-auto" :class="users.isPlaceholderData.value && 'opacity-60'">
+			<div class="hud-panel table-cards overflow-x-auto" :class="users.isPlaceholderData.value && 'opacity-60'">
 				<Table>
 					<TableHeader>
 						<TableRow>
 							<TableHead>{{ $t("table.user") }}</TableHead>
-							<TableHead class="hidden md:table-cell">{{ $t("table.steamId") }}</TableHead>
+							<TableHead class="sm:max-md:hidden">{{ $t("table.steamId") }}</TableHead>
 							<TableHead class="text-right">
 								<Hint :text="$t('admin.tips.userCourses')"
 									><span class="cursor-help">{{ $t("table.courses") }}</span></Hint
@@ -153,13 +153,13 @@ const removal = useMutation({
 									><span class="cursor-help">{{ $t("table.times") }}</span></Hint
 								>
 							</TableHead>
-							<TableHead class="hidden text-right sm:table-cell">{{ $t("table.joined") }}</TableHead>
+							<TableHead class="text-right">{{ $t("table.joined") }}</TableHead>
 							<TableHead class="w-12" />
 						</TableRow>
 					</TableHeader>
 					<TableBody>
 						<TableRow v-for="user in users.data.value.items" :key="user.steamId">
-							<TableCell class="max-w-56">
+							<TableCell data-main class="max-w-56">
 								<div class="flex items-center gap-2">
 									<UserLink :user="user" />
 									<Badge v-if="user.admin" variant="secondary"
@@ -180,12 +180,18 @@ const removal = useMutation({
 									</Hint>
 								</div>
 							</TableCell>
-							<TableCell class="hidden font-hud text-sm text-muted-foreground md:table-cell">{{
-								user.steamId
+							<TableCell
+								:data-label="$t('table.steamId')"
+								class="font-hud text-sm text-muted-foreground sm:max-md:hidden"
+								>{{ user.steamId }}</TableCell
+							>
+							<TableCell :data-label="$t('table.courses')" class="text-right font-hud text-base">{{
+								user.courses
 							}}</TableCell>
-							<TableCell class="text-right font-hud text-base">{{ user.courses }}</TableCell>
-							<TableCell class="text-right font-hud text-base">{{ user.records }}</TableCell>
-							<TableCell class="hidden text-right text-muted-foreground sm:table-cell">
+							<TableCell :data-label="$t('table.times')" class="text-right font-hud text-base">{{
+								user.records
+							}}</TableCell>
+							<TableCell :data-label="$t('table.joined')" class="text-right text-muted-foreground">
 								<Hint :text="formatDateTime(user.createdAt)">
 									<span class="cursor-help">{{ formatDate(user.createdAt) }}</span>
 								</Hint>

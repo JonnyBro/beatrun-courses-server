@@ -82,7 +82,7 @@ const describe = (entry: AdminLogEntry) => {
 		</div>
 		<EmptyState v-else-if="!log.data.value?.items.length" :title="$t('admin.log.empty')" />
 		<template v-else>
-			<div class="hud-panel overflow-x-auto" :class="log.isPlaceholderData.value && 'opacity-60'">
+			<div class="hud-panel table-cards overflow-x-auto" :class="log.isPlaceholderData.value && 'opacity-60'">
 				<Table>
 					<TableHeader>
 						<TableRow>
@@ -99,14 +99,14 @@ const describe = (entry: AdminLogEntry) => {
 									<span class="cursor-help">{{ formatRelative(entry.at) }}</span>
 								</Hint>
 							</TableCell>
-							<TableCell class="max-w-48"><UserLink :user="entry.admin" /></TableCell>
-							<TableCell class="max-w-96">
+							<TableCell data-main class="max-w-48"><UserLink :user="entry.admin" /></TableCell>
+							<TableCell data-label="" class="max-w-96 whitespace-normal max-sm:w-full">
 								<span class="font-medium">{{ $t(`admin.log.actions.${entry.action}`) }}</span>
 								<span class="block text-sm break-words text-muted-foreground">{{
 									describe(entry)
 								}}</span>
 							</TableCell>
-							<TableCell class="max-w-64">
+							<TableCell data-label="" class="max-w-64 max-sm:w-full">
 								<RouterLink
 									v-if="isUserAction(entry)"
 									:to="{ name: 'user', params: { steamId: entry.target } }"

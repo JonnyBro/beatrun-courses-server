@@ -75,7 +75,7 @@ const rowClass = (steamId: string) => cn(me.value?.steamId === steamId && "bg-hl
 				/>
 				<template v-else>
 					<div
-						class="hud-panel hud-edge *:rounded-r-[inherit]"
+						class="hud-panel hud-edge table-cards *:rounded-r-[inherit]"
 						:class="players.isPlaceholderData.value && 'opacity-60'"
 					>
 						<Table>
@@ -85,12 +85,8 @@ const rowClass = (steamId: string) => cn(me.value?.steamId === steamId && "bg-hl
 									<TableHead>{{ $t("table.player") }}</TableHead>
 									<TableHead class="text-right">{{ $t("table.points") }}</TableHead>
 									<TableHead class="text-right">{{ $t("table.records") }}</TableHead>
-									<TableHead class="hidden text-right sm:table-cell">{{
-										$t("table.courses")
-									}}</TableHead>
-									<TableHead class="hidden text-right md:table-cell">{{
-										$t("table.runs")
-									}}</TableHead>
+									<TableHead class="text-right">{{ $t("table.courses") }}</TableHead>
+									<TableHead class="text-right sm:max-md:hidden">{{ $t("table.runs") }}</TableHead>
 								</TableRow>
 							</TableHeader>
 							<TableBody>
@@ -100,19 +96,25 @@ const rowClass = (steamId: string) => cn(me.value?.steamId === steamId && "bg-hl
 									:class="rowClass(entry.player.steamId)"
 								>
 									<TableCell><PositionBadge :position="entry.position" star /></TableCell>
-									<TableCell class="max-w-64"><UserLink :user="entry.player" /></TableCell>
-									<TableCell class="text-right font-hud text-base">{{
+									<TableCell data-main class="max-w-64"><UserLink :user="entry.player" /></TableCell>
+									<TableCell :data-label="$t('table.points')" class="text-right font-hud text-base">{{
 										formatNumber(entry.points)
 									}}</TableCell>
-									<TableCell class="text-right font-hud text-base">{{
-										entry.worldRecords
-									}}</TableCell>
-									<TableCell class="hidden text-right font-hud text-base sm:table-cell">{{
-										entry.completed
-									}}</TableCell>
-									<TableCell class="hidden text-right font-hud text-base md:table-cell">{{
-										formatNumber(entry.runs)
-									}}</TableCell>
+									<TableCell
+										:data-label="$t('table.records')"
+										class="text-right font-hud text-base"
+										>{{ entry.worldRecords }}</TableCell
+									>
+									<TableCell
+										:data-label="$t('table.courses')"
+										class="text-right font-hud text-base"
+										>{{ entry.completed }}</TableCell
+									>
+									<TableCell
+										:data-label="$t('table.runs')"
+										class="text-right font-hud text-base sm:max-md:hidden"
+										>{{ formatNumber(entry.runs) }}</TableCell
+									>
 								</TableRow>
 							</TableBody>
 						</Table>
@@ -129,7 +131,7 @@ const rowClass = (steamId: string) => cn(me.value?.steamId === steamId && "bg-hl
 				<EmptyState v-else-if="!creators.data.value?.items.length" :title="$t('leaderboard.emptyCreators')" />
 				<template v-else>
 					<div
-						class="hud-panel hud-edge *:rounded-r-[inherit]"
+						class="hud-panel hud-edge table-cards *:rounded-r-[inherit]"
 						:class="creators.isPlaceholderData.value && 'opacity-60'"
 					>
 						<Table>
@@ -139,9 +141,7 @@ const rowClass = (steamId: string) => cn(me.value?.steamId === steamId && "bg-hl
 									<TableHead>{{ $t("table.creator") }}</TableHead>
 									<TableHead class="text-right">{{ $t("table.downloads") }}</TableHead>
 									<TableHead class="text-right">{{ $t("table.courses") }}</TableHead>
-									<TableHead class="hidden text-right sm:table-cell">{{
-										$t("table.runsOn")
-									}}</TableHead>
+									<TableHead class="text-right">{{ $t("table.runsOn") }}</TableHead>
 								</TableRow>
 							</TableHeader>
 							<TableBody>
@@ -151,12 +151,18 @@ const rowClass = (steamId: string) => cn(me.value?.steamId === steamId && "bg-hl
 									:class="rowClass(entry.player.steamId)"
 								>
 									<TableCell><PositionBadge :position="entry.position" star /></TableCell>
-									<TableCell class="max-w-64"><UserLink :user="entry.player" /></TableCell>
-									<TableCell class="text-right font-hud text-base">{{
-										formatNumber(entry.downloads)
-									}}</TableCell>
-									<TableCell class="text-right font-hud text-base">{{ entry.courses }}</TableCell>
-									<TableCell class="hidden text-right font-hud text-base sm:table-cell">{{
+									<TableCell data-main class="max-w-64"><UserLink :user="entry.player" /></TableCell>
+									<TableCell
+										:data-label="$t('table.downloads')"
+										class="text-right font-hud text-base"
+										>{{ formatNumber(entry.downloads) }}</TableCell
+									>
+									<TableCell
+										:data-label="$t('table.courses')"
+										class="text-right font-hud text-base"
+										>{{ entry.courses }}</TableCell
+									>
+									<TableCell :data-label="$t('table.runsOn')" class="text-right font-hud text-base">{{
 										formatNumber(entry.runs)
 									}}</TableCell>
 								</TableRow>

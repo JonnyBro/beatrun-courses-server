@@ -1,7 +1,15 @@
 <script setup lang="ts">
 import { createSnowfall, createSnowfield, SNOW_ABOVE, SNOW_BELOW, type Cursor, type Snowball } from "@/lib/snow";
 import { useTheme } from "@/lib/theme";
-import { useEventListener, useIntervalFn, usePreferredReducedMotion, useRafFn, useResizeObserver } from "@vueuse/core";
+import { useWinter } from "@/lib/winter";
+import {
+	useEventListener,
+	useIntervalFn,
+	useMutationObserver,
+	usePreferredReducedMotion,
+	useRafFn,
+	useResizeObserver,
+} from "@vueuse/core";
 import { computed, shallowRef, useTemplateRef, watch } from "vue";
 
 const BALL_SIZE = 40;
@@ -9,16 +17,29 @@ const MAX_LEDGES = 60;
 const MIN_PANEL_WIDTH = 120;
 /** A panel this close above keeps the snow off the one below */
 const ROOF_GAP = 40;
+/** The throw is measured over this many milliseconds, one frame alone can be several times off */
+const THROW_WINDOW = 80;
 
 const { isDark } = useTheme();
+const { heavySnow } = useWinter();
 const reducedMotion = usePreferredReducedMotion();
 
 const fallCanvas = useTemplateRef("fallCanvas");
+const puffCanvas = useTemplateRef("puffCanvas");
 const world = useTemplateRef("world");
 
 const fall = createSnowfall();
 const field = createSnowfield();
 const { ledges, balls } = field;
+
+watch(
+	heavySnow,
+	isHeavy => {
+		fall.setHeavy(isHeavy);
+		field.setHeavy(isHeavy);
+	},
+	{ immediate: true },
+);
 
 // White snow can't be seen on the light theme
 const color = computed(() => (isDark.value ? "238 240 244" : "184 202 228"));
@@ -36,9 +57,10 @@ const fitCanvas = (canvas: HTMLCanvasElement, width: number, height: number) => 
 
 useResizeObserver(fallCanvas, ([entry]) => {
 	const { width, height } = entry.contentRect;
-	if (!width || !height || !fallCanvas.value) return;
+	if (!width || !height || !fallCanvas.value || !puffCanvas.value) return;
 
 	fitCanvas(fallCanvas.value, width, height);
+	fitCanvas(puffCanvas.value, width, height);
 	fall.resize(width, height);
 });
 
@@ -66,11 +88,16 @@ const findPanels = () => {
 	return panels.slice(0, MAX_LEDGES).map(({ el, rect }) => ({ el, hasRoof: hasRoof(rect) }));
 };
 
-useIntervalFn(() => field.setPanels(findPanels()), 300);
+let isStale = true;
+
+useIntervalFn(() => (isStale = true), 300);
+// Without it the snow of the previous page would hang in the air until the next interval
+useMutationObserver(document.querySelector("main"), () => (isStale = true), { childList: true, subtree: true });
 
 let pointer: { x: number; y: number } | null = null;
 let lastPointer: { x: number; y: number } | null = null;
 let speed = { x: 0, y: 0 };
+let trail: { x: number; y: number; time: number }[] = [];
 
 const holdingPointer = shallowRef<number | null>(null);
 
@@ -78,18 +105,28 @@ const grab = (event: PointerEvent, ball: Snowball) => {
 	if (event.button !== 0 || holdingPointer.value !== null) return;
 	holdingPointer.value = event.pointerId;
 	pointer = { x: event.clientX, y: event.clientY };
+	trail = [];
 	field.grab(ball);
 };
 
 const drop = () => {
 	holdingPointer.value = null;
-	field.drop(speed.x, speed.y);
+
+	const now = performance.now();
+	const recent = trail.filter(({ time }) => now - time < THROW_WINDOW);
+	const [first, last] = [recent[0], recent.at(-1)];
+	if (!first || !last) return field.drop(0, 0);
+
+	const seconds = Math.max(last.time - first.time, 16) / 1000;
+	field.drop((last.x - first.x) / seconds, (last.y - first.y) / seconds);
 };
 
 useEventListener(window, "pointermove", event => {
 	if (holdingPointer.value !== null) {
 		if (event.pointerId !== holdingPointer.value) return;
 		pointer = { x: event.clientX, y: event.clientY };
+		trail.push({ ...pointer, time: event.timeStamp });
+		if (trail.length > 100) trail.shift();
 		// The button could be released where the page doesn't get events
 		if (!event.buttons) drop();
 		return;
@@ -128,8 +165,15 @@ const readCursor = (dt: number, origin: DOMRect): Cursor | null => {
 	return { x: pointer.x - origin.left, y: pointer.y - origin.top, vx: speed.x, vy: speed.y };
 };
 
+let hadPuffs = false;
+
 useRafFn(({ delta }) => {
 	if (!world.value) return;
+
+	if (isStale) {
+		isStale = false;
+		field.setPanels(findPanels());
+	}
 
 	// After a pause in a background tab delta is huge and the balls would fly through the panels
 	const dt = Math.min(Math.max(delta, 1), 32) / 1000;
@@ -172,12 +216,19 @@ useRafFn(({ delta }) => {
 	if (!context) return;
 	context.clearRect(0, 0, window.innerWidth, window.innerHeight);
 	if (reducedMotion.value !== "reduce") fall.draw(context, color.value, dt);
-	field.drawPuffs(context, color.value, origin.left, origin.top);
+
+	const puffContext = puffCanvas.value?.getContext("2d");
+	const hasPuffs = field.hasPuffs();
+	if (!puffContext || (!hadPuffs && !hasPuffs)) return;
+	hadPuffs = hasPuffs;
+	puffContext.clearRect(0, 0, window.innerWidth, window.innerHeight);
+	field.drawPuffs(puffContext, color.value, origin.left, origin.top);
 });
 </script>
 
 <template>
 	<canvas ref="fallCanvas" aria-hidden="true" class="pointer-events-none fixed inset-0 -z-10 size-full" />
+	<canvas ref="puffCanvas" aria-hidden="true" class="pointer-events-none fixed inset-0 z-30 size-full" />
 
 	<!-- While a ball is held the layer covers the page, so buttons under the cursor don't react -->
 	<div

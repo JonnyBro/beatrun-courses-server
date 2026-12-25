@@ -6,12 +6,20 @@ import AdminPendingRecords from "@/components/admin/AdminPendingRecords.vue";
 import AdminRecords from "@/components/admin/AdminRecords.vue";
 import AdminUsers from "@/components/admin/AdminUsers.vue";
 import StatTile from "@/components/common/StatTile.vue";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useRouteQuery } from "@/composables/useRouteQuery";
 import { formatNumber } from "@/lib/format";
 import { useQuery } from "@tanstack/vue-query";
 
 const tab = useRouteQuery("tab", "users");
+const tabs = [
+	{ value: "users", label: "admin.tabs.users" },
+	{ value: "courses", label: "admin.tabs.courses" },
+	{ value: "records", label: "admin.tabs.times" },
+	{ value: "pending", label: "admin.tabs.pending" },
+	{ value: "log", label: "admin.tabs.log" },
+];
 
 const { data: stats } = useQuery({ queryKey: ["stats"], queryFn: getStats });
 </script>
@@ -56,12 +64,18 @@ const { data: stats } = useQuery({ queryKey: ["stats"], queryFn: getStats });
 		</section>
 
 		<Tabs v-model="tab" class="space-y-4">
-			<TabsList>
-				<TabsTrigger value="users">{{ $t("admin.tabs.users") }}</TabsTrigger>
-				<TabsTrigger value="courses">{{ $t("admin.tabs.courses") }}</TabsTrigger>
-				<TabsTrigger value="records">{{ $t("admin.tabs.times") }}</TabsTrigger>
-				<TabsTrigger value="pending">{{ $t("admin.tabs.pending") }}</TabsTrigger>
-				<TabsTrigger value="log">{{ $t("admin.tabs.log") }}</TabsTrigger>
+			<Select v-model="tab">
+				<SelectTrigger class="w-full font-hud uppercase sm:hidden" :aria-label="$t('admin.title')">
+					<SelectValue />
+				</SelectTrigger>
+				<SelectContent>
+					<SelectItem v-for="t in tabs" :key="t.value" :value="t.value" class="font-hud uppercase">
+						{{ $t(t.label) }}
+					</SelectItem>
+				</SelectContent>
+			</Select>
+			<TabsList class="max-sm:hidden">
+				<TabsTrigger v-for="t in tabs" :key="t.value" :value="t.value">{{ $t(t.label) }}</TabsTrigger>
 			</TabsList>
 			<TabsContent value="users"><AdminUsers /></TabsContent>
 			<TabsContent value="courses"><AdminCourses /></TabsContent>

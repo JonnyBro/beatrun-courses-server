@@ -16,6 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/composables/useAuth";
+import { usePageTitle } from "@/composables/usePageTitle";
 import { useRouteQuery } from "@/composables/useRouteQuery";
 import {
 	displayName,
@@ -30,7 +31,7 @@ import {
 import { keepPreviousData, useQuery } from "@tanstack/vue-query";
 import { AxiosError } from "axios";
 import { ExternalLink } from "@lucide/vue";
-import { computed, nextTick, ref, watch, watchEffect } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 
 const COURSES_PER_PAGE = 12;
@@ -89,9 +90,7 @@ watch(
 	{ immediate: true },
 );
 
-watchEffect(() => {
-	if (profile.data.value) document.title = `${displayName(profile.data.value.user)} | Beatrun Courses`;
-});
+usePageTitle(() => profile.data.value && displayName(profile.data.value.user));
 </script>
 
 <template>
@@ -245,28 +244,25 @@ watchEffect(() => {
 					:description="isOwn ? $t('profile.noTimesOwn') : undefined"
 				/>
 				<template v-else>
-					<div class="hud-panel overflow-x-auto" :class="records.isPlaceholderData.value && 'opacity-60'">
+					<div
+						class="hud-panel table-cards overflow-x-auto"
+						:class="records.isPlaceholderData.value && 'opacity-60'"
+					>
 						<Table>
 							<TableHeader>
 								<TableRow>
 									<TableHead>{{ $t("table.course") }}</TableHead>
-									<TableHead class="hidden md:table-cell">{{ $t("table.map") }}</TableHead>
+									<TableHead class="sm:max-md:hidden">{{ $t("table.map") }}</TableHead>
 									<TableHead class="w-20">{{ $t("table.placeLong") }}</TableHead>
 									<TableHead class="text-right">{{ $t("table.time") }}</TableHead>
-									<TableHead class="hidden text-right sm:table-cell">{{
-										$t("table.points")
-									}}</TableHead>
-									<TableHead class="hidden text-right lg:table-cell">{{
-										$t("table.runs")
-									}}</TableHead>
-									<TableHead class="hidden text-right lg:table-cell">{{
-										$t("table.when")
-									}}</TableHead>
+									<TableHead class="text-right">{{ $t("table.points") }}</TableHead>
+									<TableHead class="text-right sm:max-lg:hidden">{{ $t("table.runs") }}</TableHead>
+									<TableHead class="text-right sm:max-lg:hidden">{{ $t("table.when") }}</TableHead>
 								</TableRow>
 							</TableHeader>
 							<TableBody>
 								<TableRow v-for="record in records.data.value.items" :key="record.id">
-									<TableCell class="max-w-64">
+									<TableCell data-main class="max-w-64">
 										<RouterLink
 											:to="{ name: 'course', params: { code: record.courseCode } }"
 											class="block truncate font-semibold hover:text-hl"
@@ -278,7 +274,8 @@ watchEffect(() => {
 										}}</span>
 									</TableCell>
 									<TableCell
-										class="hidden max-w-48 truncate font-hud text-sm text-muted-foreground md:table-cell"
+										:data-label="$t('table.map')"
+										class="max-w-48 truncate font-hud text-sm text-muted-foreground sm:max-md:hidden"
 									>
 										{{ record.course?.mapName ?? "-" }}
 									</TableCell>
@@ -288,13 +285,18 @@ watchEffect(() => {
 											<span class="cursor-help">{{ formatTime(record.time) }}</span>
 										</Hint>
 									</TableCell>
-									<TableCell class="hidden text-right font-hud text-base sm:table-cell">{{
+									<TableCell :data-label="$t('table.points')" class="text-right font-hud text-base">{{
 										record.points
 									}}</TableCell>
-									<TableCell class="hidden text-right font-hud text-base lg:table-cell">{{
-										record.runs
-									}}</TableCell>
-									<TableCell class="hidden text-right text-muted-foreground lg:table-cell">
+									<TableCell
+										:data-label="$t('table.runs')"
+										class="text-right font-hud text-base sm:max-lg:hidden"
+										>{{ record.runs }}</TableCell
+									>
+									<TableCell
+										:data-label="$t('table.when')"
+										class="text-right text-muted-foreground sm:max-lg:hidden"
+									>
 										<Hint :text="formatDateTime(record.updatedAt)">
 											<span class="cursor-help">{{ formatRelative(record.updatedAt) }}</span>
 										</Hint>

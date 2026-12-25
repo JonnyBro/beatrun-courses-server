@@ -17,6 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useAuth } from "@/composables/useAuth";
 import { useCopy } from "@/composables/useCopy";
+import { usePageTitle } from "@/composables/usePageTitle";
 import {
 	formatDate,
 	formatDateTime,
@@ -31,7 +32,7 @@ import { getErrorMessage } from "@/plugins/axios";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { AxiosError } from "axios";
 import { ExternalLink, FileUp, Trash2 } from "@lucide/vue";
-import { computed, ref, watchEffect } from "vue";
+import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
@@ -63,9 +64,7 @@ const notFound = computed(
 	() => course.error.value instanceof AxiosError && course.error.value.response?.status === 404,
 );
 
-watchEffect(() => {
-	if (course.data.value) document.title = `${course.data.value.name} | Beatrun Courses`;
-});
+usePageTitle(() => course.data.value?.name);
 
 const deleteOpen = ref(false);
 const updateOpen = ref(false);
@@ -320,17 +319,20 @@ const isMine = (steamId: string) => me.value?.steamId === steamId;
 			/>
 
 			<template v-else>
-				<div class="hud-panel overflow-x-auto" :class="records.isPlaceholderData.value && 'opacity-60'">
+				<div
+					class="hud-panel table-cards overflow-x-auto"
+					:class="records.isPlaceholderData.value && 'opacity-60'"
+				>
 					<Table>
 						<TableHeader>
 							<TableRow>
 								<TableHead class="w-20">{{ $t("table.place") }}</TableHead>
 								<TableHead>{{ $t("table.player") }}</TableHead>
 								<TableHead class="text-right">{{ $t("table.time") }}</TableHead>
-								<TableHead class="hidden text-right sm:table-cell">{{ $t("table.gap") }}</TableHead>
-								<TableHead class="hidden text-right md:table-cell">{{ $t("table.points") }}</TableHead>
-								<TableHead class="hidden text-right md:table-cell">{{ $t("table.runs") }}</TableHead>
-								<TableHead class="hidden text-right lg:table-cell">{{ $t("table.when") }}</TableHead>
+								<TableHead class="text-right">{{ $t("table.gap") }}</TableHead>
+								<TableHead class="text-right sm:max-md:hidden">{{ $t("table.points") }}</TableHead>
+								<TableHead class="text-right sm:max-md:hidden">{{ $t("table.runs") }}</TableHead>
+								<TableHead class="text-right sm:max-lg:hidden">{{ $t("table.when") }}</TableHead>
 							</TableRow>
 						</TableHeader>
 						<TableBody>
@@ -340,24 +342,32 @@ const isMine = (steamId: string) => me.value?.steamId === steamId;
 								:class="isMine(record.player.steamId) && 'bg-hl/10 hover:bg-hl/15'"
 							>
 								<TableCell><PositionBadge :position="record.position" star /></TableCell>
-								<TableCell class="max-w-56"><UserLink :user="record.player" /></TableCell>
+								<TableCell data-main class="max-w-56"><UserLink :user="record.player" /></TableCell>
 								<TableCell class="text-right font-hud text-base">
 									<Hint :text="formatTimePrecise(record.time)">
 										<span class="cursor-help">{{ formatTime(record.time) }}</span>
 									</Hint>
 								</TableCell>
 								<TableCell
-									class="hidden text-right font-hud text-base text-muted-foreground sm:table-cell"
+									:data-label="$t('table.gap')"
+									class="text-right font-hud text-base text-muted-foreground max-sm:empty:hidden"
 								>
 									{{ formatGap(record.time, course.data.value.bestTime ?? record.time) ?? "" }}
 								</TableCell>
-								<TableCell class="hidden text-right font-hud text-base md:table-cell">{{
-									record.points
-								}}</TableCell>
-								<TableCell class="hidden text-right font-hud text-base md:table-cell">{{
-									record.runs
-								}}</TableCell>
-								<TableCell class="hidden text-right text-muted-foreground lg:table-cell">
+								<TableCell
+									:data-label="$t('table.points')"
+									class="text-right font-hud text-base sm:max-md:hidden"
+									>{{ record.points }}</TableCell
+								>
+								<TableCell
+									:data-label="$t('table.runs')"
+									class="text-right font-hud text-base sm:max-md:hidden"
+									>{{ record.runs }}</TableCell
+								>
+								<TableCell
+									:data-label="$t('table.when')"
+									class="text-right text-muted-foreground sm:max-lg:hidden"
+								>
 									<Hint :text="formatDateTime(record.updatedAt)">
 										<span class="cursor-help">{{ formatRelative(record.updatedAt) }}</span>
 									</Hint>

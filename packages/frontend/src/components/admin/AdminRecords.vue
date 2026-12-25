@@ -87,22 +87,22 @@ const removal = useMutation({
 		</div>
 		<EmptyState v-else-if="!records.data.value?.items.length" :title="$t('admin.records.empty')" />
 		<template v-else>
-			<div class="hud-panel overflow-x-auto" :class="records.isPlaceholderData.value && 'opacity-60'">
+			<div class="hud-panel table-cards overflow-x-auto" :class="records.isPlaceholderData.value && 'opacity-60'">
 				<Table>
 					<TableHeader>
 						<TableRow>
 							<TableHead>{{ $t("table.player") }}</TableHead>
 							<TableHead>{{ $t("table.course") }}</TableHead>
 							<TableHead class="text-right">{{ $t("table.time") }}</TableHead>
-							<TableHead class="hidden text-right sm:table-cell">{{ $t("table.runs") }}</TableHead>
-							<TableHead class="hidden text-right md:table-cell">{{ $t("table.updated") }}</TableHead>
+							<TableHead class="text-right">{{ $t("table.runs") }}</TableHead>
+							<TableHead class="text-right sm:max-md:hidden">{{ $t("table.updated") }}</TableHead>
 							<TableHead class="w-12" />
 						</TableRow>
 					</TableHeader>
 					<TableBody>
 						<TableRow v-for="record in records.data.value.items" :key="record.id">
-							<TableCell class="max-w-48"><UserLink :user="record.player" /></TableCell>
-							<TableCell class="max-w-64">
+							<TableCell data-main class="max-w-48"><UserLink :user="record.player" /></TableCell>
+							<TableCell data-label="" class="max-w-64 max-sm:w-full">
 								<RouterLink
 									:to="{ name: 'course', params: { code: record.courseCode } }"
 									class="block truncate font-medium hover:text-hl"
@@ -111,15 +111,18 @@ const removal = useMutation({
 								</RouterLink>
 								<span class="font-hud text-sm text-muted-foreground">{{ record.courseCode }}</span>
 							</TableCell>
-							<TableCell class="text-right font-hud text-base">
+							<TableCell :data-label="$t('table.time')" class="text-right font-hud text-base">
 								<Hint :text="formatTimePrecise(record.time)">
 									<span class="cursor-help">{{ formatTime(record.time) }}</span>
 								</Hint>
 							</TableCell>
-							<TableCell class="hidden text-right font-hud text-base sm:table-cell">{{
+							<TableCell :data-label="$t('table.runs')" class="text-right font-hud text-base">{{
 								record.runs
 							}}</TableCell>
-							<TableCell class="hidden text-right text-muted-foreground md:table-cell">
+							<TableCell
+								:data-label="$t('table.updated')"
+								class="text-right text-muted-foreground sm:max-md:hidden"
+							>
 								<Hint :text="formatDateTime(record.updatedAt)">
 									<span class="cursor-help">{{ formatRelative(record.updatedAt) }}</span>
 								</Hint>

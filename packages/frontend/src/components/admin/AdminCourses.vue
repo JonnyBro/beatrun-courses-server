@@ -134,22 +134,22 @@ const removal = useMutation({
 		</div>
 		<EmptyState v-else-if="!courses.data.value?.items.length" :title="$t('admin.courses.empty')" />
 		<template v-else>
-			<div class="hud-panel overflow-x-auto" :class="courses.isPlaceholderData.value && 'opacity-60'">
+			<div class="hud-panel table-cards overflow-x-auto" :class="courses.isPlaceholderData.value && 'opacity-60'">
 				<Table>
 					<TableHeader>
 						<TableRow>
 							<TableHead>{{ $t("table.course") }}</TableHead>
-							<TableHead class="hidden md:table-cell">{{ $t("table.map") }}</TableHead>
-							<TableHead class="hidden lg:table-cell">{{ $t("table.author") }}</TableHead>
+							<TableHead class="sm:max-md:hidden">{{ $t("table.map") }}</TableHead>
+							<TableHead class="sm:max-lg:hidden">{{ $t("table.author") }}</TableHead>
 							<TableHead class="text-right">{{ $t("table.downloads") }}</TableHead>
-							<TableHead class="hidden text-right sm:table-cell">{{ $t("table.runs") }}</TableHead>
-							<TableHead class="hidden text-right sm:table-cell">{{ $t("table.uploaded") }}</TableHead>
+							<TableHead class="text-right">{{ $t("table.runs") }}</TableHead>
+							<TableHead class="text-right">{{ $t("table.uploaded") }}</TableHead>
 							<TableHead class="w-12" />
 						</TableRow>
 					</TableHeader>
 					<TableBody>
 						<TableRow v-for="course in courses.data.value.items" :key="course.code">
-							<TableCell class="max-w-64">
+							<TableCell data-main class="max-w-64">
 								<RouterLink
 									:to="{ name: 'course', params: { code: course.code } }"
 									class="block truncate font-medium hover:text-hl"
@@ -158,19 +158,21 @@ const removal = useMutation({
 								</RouterLink>
 								<span class="font-hud text-sm text-muted-foreground">{{ course.code }}</span>
 							</TableCell>
-							<TableCell class="hidden max-w-48 truncate font-hud text-sm md:table-cell">{{
-								course.mapName
-							}}</TableCell>
-							<TableCell class="hidden max-w-48 lg:table-cell"
+							<TableCell
+								:data-label="$t('table.map')"
+								class="max-w-48 truncate font-hud text-sm sm:max-md:hidden"
+								>{{ course.mapName }}</TableCell
+							>
+							<TableCell :data-label="$t('table.author')" class="max-w-48 sm:max-lg:hidden"
 								><UserLink :user="course.author"
 							/></TableCell>
-							<TableCell class="text-right font-hud text-base">{{
+							<TableCell :data-label="$t('table.downloads')" class="text-right font-hud text-base">{{
 								formatNumber(course.downloadCount)
 							}}</TableCell>
-							<TableCell class="hidden text-right font-hud text-base sm:table-cell">{{
+							<TableCell :data-label="$t('table.runs')" class="text-right font-hud text-base">{{
 								formatNumber(course.runsCount)
 							}}</TableCell>
-							<TableCell class="hidden text-right text-muted-foreground sm:table-cell">
+							<TableCell :data-label="$t('table.uploaded')" class="text-right text-muted-foreground">
 								<Hint :text="formatDateTime(course.uploadedAt)">
 									<span class="cursor-help">{{ formatDate(course.uploadedAt) }}</span>
 								</Hint>

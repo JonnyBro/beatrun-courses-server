@@ -15,7 +15,7 @@ import { useWinter } from "@/lib/winter";
 import { Palette } from "@lucide/vue";
 
 const { theme } = useTheme();
-const { isSeason, enabled: winterEnabled } = useWinter();
+const { isSeason, enabled: winterEnabled, heavySnow } = useWinter();
 
 const select = (value: unknown) => (theme.value = value as ThemeName);
 </script>
@@ -50,6 +50,14 @@ const select = (value: unknown) => (theme.value = value as ThemeName);
 				<DropdownMenuSeparator />
 				<DropdownMenuCheckboxItem v-model="winterEnabled" class="font-hud uppercase" @select.prevent>
 					{{ $t("header.winter") }}
+				</DropdownMenuCheckboxItem>
+				<DropdownMenuCheckboxItem
+					v-if="winterEnabled"
+					v-model="heavySnow"
+					class="font-hud uppercase"
+					@select.prevent
+				>
+					{{ $t("header.heavySnow") }}
 				</DropdownMenuCheckboxItem>
 			</template>
 		</DropdownMenuContent>

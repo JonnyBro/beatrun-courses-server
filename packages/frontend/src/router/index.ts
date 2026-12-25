@@ -1,5 +1,6 @@
 import { getMe } from "@/api";
 import { ME_QUERY_KEY } from "@/composables/useAuth";
+import { SITE_NAME } from "@/composables/usePageTitle";
 import { i18n } from "@/i18n";
 import { queryClient } from "@/plugins/query";
 import { watch } from "vue";
@@ -9,6 +10,8 @@ declare module "vue-router" {
 	interface RouteMeta {
 		/** i18n key of the page title */
 		title?: string;
+		/** The view sets the title itself with usePageTitle */
+		ownTitle?: boolean;
 		requiresAdmin?: boolean;
 		section?: string;
 	}
@@ -33,7 +36,7 @@ const router = createRouter({
 			path: "/course/:code",
 			name: "course",
 			component: () => import("@/views/CourseView.vue"),
-			meta: { section: "home" },
+			meta: { section: "home", ownTitle: true },
 		},
 		{
 			path: "/leaderboard",
@@ -45,6 +48,7 @@ const router = createRouter({
 			path: "/user/:steamId",
 			name: "user",
 			component: () => import("@/views/ProfileView.vue"),
+			meta: { ownTitle: true },
 		},
 		{
 			// Short link used by the game and the old site
@@ -85,8 +89,10 @@ router.beforeEach(async to => {
 });
 
 const updateTitle = () => {
-	const title = router.currentRoute.value.meta.title;
-	document.title = title ? `${i18n.global.t(title)} | Beatrun Courses` : "Beatrun Courses";
+	const { title, ownTitle } = router.currentRoute.value.meta;
+	if (ownTitle) return;
+
+	document.title = title ? `${i18n.global.t(title)} | ${SITE_NAME}` : SITE_NAME;
 };
 
 router.afterEach(updateTitle);
