@@ -2,7 +2,15 @@ import { Course, CourseRecord, PendingRecord, User } from "@/types.js";
 import { AdminLogEntry, logAdminAction } from "@/utils/adminLog.js";
 import { sanitize } from "@/utils/functions.js";
 import { saveRecord } from "@/utils/records.js";
-import { escapeRegex, getUsersMap, isWorkshopId, parsePagination, requireAdmin, toPublicUser } from "@/utils/web.js";
+import {
+	escapeRegex,
+	getUsersMap,
+	isWorkshopId,
+	parsePagination,
+	requireAdmin,
+	resetStandings,
+	toPublicUser,
+} from "@/utils/web.js";
 import { mongodb } from "@fastify/mongodb";
 import { FastifyInstance } from "fastify";
 
@@ -126,6 +134,8 @@ const router = (fastify: FastifyInstance, _options: object) => {
 			);
 			if (!res) return reply.status(404).send({ code: reply.statusCode, message: "User not found" });
 
+			if (body.ban !== undefined) resetStandings();
+
 			await logAdminAction(fastify, req.webUser!, "user.update", steamId, {
 				username: target.username,
 				...(body.admin !== undefined && body.admin !== Boolean(target.admin) && { admin: body.admin }),
@@ -241,6 +251,8 @@ const router = (fastify: FastifyInstance, _options: object) => {
 			.getCollection("records")
 			?.findOneAndDelete({ _id: new mongodb.ObjectId(id) })) as CourseRecord | null;
 		if (!record) return reply.status(404).send({ code: reply.statusCode, message: "Record not found" });
+
+		resetStandings();
 
 		await logAdminAction(fastify, req.webUser!, "record.delete", record.courseCode, {
 			player: record.steamId,

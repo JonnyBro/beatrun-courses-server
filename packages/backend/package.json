@@ -4,7 +4,7 @@
 	"type": "module",
 	"scripts": {
 		"start": "node dist/index.js",
-		"build": "rm -rf tsconfig.tsbuildinfo dist && pnpm type-check && tsc && tsc-alias",
+		"build": "rm -rf tsconfig.tsbuildinfo dist && tsc && tsc-alias",
 		"type-check": "tsc --noEmit",
 		"dev": "tsx watch src/index.ts",
 		"check-courses": "tsx src/scripts/check-courses.ts",

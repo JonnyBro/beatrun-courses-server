@@ -17,13 +17,17 @@ import {
 	parsePagination,
 	recordPoints,
 	requireUser,
+	resetStandings,
 	sendBanned,
 	toPublicCourses,
 	toPublicUser,
 } from "@/utils/web.js";
 import { mongodb } from "@fastify/mongodb";
 import { FastifyInstance, FastifyReply } from "fastify";
-import { brotliCompressSync, brotliDecompressSync, crc32 } from "zlib";
+import { promisify } from "util";
+import { brotliCompress, brotliDecompressSync, crc32 } from "zlib";
+
+const compress = promisify(brotliCompress);
 
 /** Course data the way the game stores it: LZMA compressed JSON (same bytes as a saved course file) */
 const encodeCourseForGame = (course: Course) =>
@@ -51,7 +55,13 @@ const checkMapHeaders = (mapName: unknown, workshopId: unknown) => {
 	if (workshopId && !isWorkshopId(workshopId)) return "Invalid Workshop id";
 };
 
-type UploadedCourse = { courseString: string; courseJSON: CourseData } | { status: number; message: string };
+interface CourseFile {
+	json: CourseData;
+	data: mongodb.Binary;
+	crc: string;
+}
+
+type UploadedCourse = CourseFile | { status: number; message: string };
 
 /** The game sends LZMA, the website also takes the plain JSON from a course file */
 const readUploadedCourse = async (data: string): Promise<UploadedCourse> => {
@@ -75,16 +85,19 @@ const readUploadedCourse = async (data: string): Promise<UploadedCourse> => {
 	const parsed = parseCourse(courseString);
 	if (parsed.error !== undefined) return { status: 400, message: parsed.error };
 
-	return { courseString, courseJSON: parsed.json };
+	const buffer = Buffer.from(courseString, "utf-8");
+
+	// Compressed here so nothing slow sits between the duplicate check and the save
+	return { json: parsed.json, data: new mongodb.Binary(await compress(buffer)), crc: String(crc32(buffer)) };
 };
 
 /** Another course with exactly the same content, the same file uploaded again gets the old code instead */
-const findSameCourse = async (fastify: FastifyInstance, courseString: string, exceptCode?: string) =>
+const findSameCourse = async (fastify: FastifyInstance, crc: string, exceptCode?: string) =>
 	(await fastify
 		.getCoursesCollection()
 		?.find(
 			{
-				crc: String(crc32(Buffer.from(courseString, "utf-8"))),
+				crc,
 				...(exceptCode && { code: { $ne: exceptCode } }),
 			},
 			{ projection: { code: 1 } },
@@ -105,20 +118,17 @@ const elementsCount = (json: CourseData) => json[0].length + json[5].length + (j
 const replaceCourseData = async (
 	fastify: FastifyInstance,
 	code: string,
-	courseString: string,
-	json: CourseData,
+	{ json, data, crc }: CourseFile,
 	map?: { mapName: string; workshopId: string | null },
 ) => {
-	const buffer = Buffer.from(courseString, "utf-8");
-
 	await fastify.getCoursesCollection()?.updateOne(
 		{ code },
 		{
 			$set: {
 				name: json[4],
 				elementsCount: elementsCount(json),
-				data: new mongodb.Binary(brotliCompressSync(buffer)),
-				crc: String(crc32(buffer)),
+				data,
+				crc,
 				updatedAt: Date.now(),
 				runsCount: 0,
 				...map,
@@ -128,6 +138,7 @@ const replaceCourseData = async (
 
 	const removed = await fastify.getCollection("records")?.deleteMany({ courseCode: code });
 	await fastify.getCollection("pendingRecords")?.deleteMany({ courseCode: code });
+	resetStandings();
 
 	return removed?.deletedCount ?? 0;
 };
@@ -177,9 +188,7 @@ const router = (fastify: FastifyInstance, _options: object) => {
 				return reply.status(upload.status).send({ code: upload.status, message: upload.message });
 			}
 
-			const { courseString, courseJSON } = upload;
-
-			const same = await findSameCourse(fastify, courseString);
+			const same = await findSameCourse(fastify, upload.crc);
 			if (same) return sendDuplicate(reply, same.code);
 
 			const courses = fastify.getCollection("courses");
@@ -188,17 +197,13 @@ const router = (fastify: FastifyInstance, _options: object) => {
 			do code = generateCode(randomNum(2, 6), randomNum(2, 4));
 			while (await courses?.findOne({ code }));
 
-			const buffer = Buffer.from(courseString, "utf-8");
-			const compressedData = brotliCompressSync(buffer);
-			const binaryData = new mongodb.Binary(compressedData);
-
 			const res = await courses?.findOneAndUpdate(
 				{ code },
 				{
 					$set: {
 						code,
-						name: courseJSON[4],
-						elementsCount: elementsCount(courseJSON),
+						name: upload.json[4],
+						elementsCount: elementsCount(upload.json),
 						uploadedBy: {
 							steamId: user.steamId,
 							username: user.username,
@@ -207,8 +212,8 @@ const router = (fastify: FastifyInstance, _options: object) => {
 						mapName,
 						workshopId: workshopId || null,
 						downloadCount: 0,
-						data: binaryData,
-						crc: String(crc32(buffer)),
+						data: upload.data,
+						crc: upload.crc,
 					},
 				},
 				{
@@ -284,13 +289,11 @@ const router = (fastify: FastifyInstance, _options: object) => {
 				return reply.status(upload.status).send({ code: upload.status, message: upload.message });
 			}
 
-			const { courseString, courseJSON } = upload;
-
-			const same = await findSameCourse(fastify, courseString, code);
+			const same = await findSameCourse(fastify, upload.crc, code);
 			if (same) return sendDuplicate(reply, same.code);
 
 			const workshopId = (req.headers.workshopid as string | undefined) || course.workshopId;
-			const removed = await replaceCourseData(fastify, code, courseString, courseJSON, { mapName, workshopId });
+			const removed = await replaceCourseData(fastify, code, upload, { mapName, workshopId });
 
 			if (isActingAsAdmin(user, course)) {
 				await logAdminAction(fastify, user, "course.replace", code, {
@@ -657,12 +660,10 @@ const router = (fastify: FastifyInstance, _options: object) => {
 				return reply.status(upload.status).send({ code: upload.status, message: upload.message });
 			}
 
-			const { courseString, courseJSON } = upload;
-
-			const same = await findSameCourse(fastify, courseString, code);
+			const same = await findSameCourse(fastify, upload.crc, code);
 			if (same) return sendDuplicate(reply, same.code);
 
-			const removed = await replaceCourseData(fastify, code, courseString, courseJSON);
+			const removed = await replaceCourseData(fastify, code, upload);
 
 			if (isActingAsAdmin(user, course)) {
 				await logAdminAction(fastify, user, "course.replace", code, {
@@ -689,6 +690,7 @@ const router = (fastify: FastifyInstance, _options: object) => {
 		await fastify.getCoursesCollection()?.deleteOne({ code });
 		await fastify.getCollection("records")?.deleteMany({ courseCode: code });
 		await fastify.getCollection("pendingRecords")?.deleteMany({ courseCode: code });
+		resetStandings();
 
 		if (isActingAsAdmin(user, course)) {
 			await logAdminAction(fastify, user, "course.delete", code, {

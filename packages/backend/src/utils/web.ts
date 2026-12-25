@@ -144,7 +144,7 @@ export interface PlayerStanding {
 export const getBannedSteamIds = async (fastify: FastifyInstance) =>
 	((await fastify.getUsersCollection()?.distinct("steamId", { ban: { $exists: true } })) ?? []) as string[];
 
-export const calculateStandings = async (fastify: FastifyInstance) => {
+const calculateStandings = async (fastify: FastifyInstance) => {
 	const banned = await getBannedSteamIds(fastify);
 	const records = (await fastify
 		.getCollection("records")
@@ -179,4 +179,27 @@ export const calculateStandings = async (fastify: FastifyInstance) => {
 	return [...standings.values()].sort(
 		(a, b) => b.points - a.points || b.worldRecords - a.worldRecords || b.completed - a.completed,
 	);
+};
+
+const STANDINGS_TTL = 60 * 1000;
+
+let standingsCache: { standings: Promise<PlayerStanding[]>; expiresAt: number } | undefined;
+
+/** Reads every record, so the result is kept for a minute */
+export const getStandings = (fastify: FastifyInstance) => {
+	if (standingsCache && standingsCache.expiresAt > Date.now()) return standingsCache.standings;
+
+	const entry = { standings: calculateStandings(fastify), expiresAt: Date.now() + STANDINGS_TTL };
+	standingsCache = entry;
+
+	entry.standings.catch(() => {
+		if (standingsCache === entry) standingsCache = undefined;
+	});
+
+	return entry.standings;
+};
+
+/** Call after bans and removed records, new times can wait for the cache to expire */
+export const resetStandings = () => {
+	standingsCache = undefined;
 };

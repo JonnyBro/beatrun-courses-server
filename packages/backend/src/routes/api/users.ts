@@ -4,12 +4,13 @@ import { logAdminAction } from "@/utils/adminLog.js";
 import { devices, getDeviceFromToken } from "@/utils/devices.js";
 import { getUserFromSteamId } from "@/utils/functions.js";
 import {
-	calculateStandings,
 	getBannedSteamIds,
 	getSessionUser,
+	getStandings,
 	parsePagination,
 	recordPoints,
 	requireAdmin,
+	resetStandings,
 	toPublicCourses,
 	toPublicUser,
 } from "@/utils/web.js";
@@ -95,6 +96,8 @@ const router = (fastify: FastifyInstance, _options: object) => {
 				?.deleteMany({ $or: [{ steamId: params.id }, { courseCode: { $in: codes ?? [] } }] });
 		}
 
+		resetStandings();
+
 		await logAdminAction(fastify, req.webUser!, "user.delete", user.steamId, {
 			username: user.username,
 			purge: purge === "1" || purge === "true",
@@ -145,7 +148,7 @@ const router = (fastify: FastifyInstance, _options: object) => {
 					},
 				])
 				.toArray(),
-			calculateStandings(fastify),
+			getStandings(fastify),
 		]);
 
 		const rank = standings.findIndex(s => s.steamId === steamId);

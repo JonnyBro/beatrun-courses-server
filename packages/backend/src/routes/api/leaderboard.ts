@@ -1,4 +1,4 @@
-import { calculateStandings, getBannedSteamIds, getUsersMap, parsePagination, toPublicUser } from "@/utils/web.js";
+import { getBannedSteamIds, getStandings, getUsersMap, parsePagination, toPublicUser } from "@/utils/web.js";
 import { FastifyInstance } from "fastify";
 
 const router = (fastify: FastifyInstance, _options: object) => {
@@ -39,7 +39,7 @@ const router = (fastify: FastifyInstance, _options: object) => {
 	fastify.get("/api/leaderboard/players", async (req, reply) => {
 		const { page, limit, skip } = parsePagination(req.query as object, 50);
 
-		const standings = await calculateStandings(fastify);
+		const standings = await getStandings(fastify);
 		const slice = standings.slice(skip, skip + limit);
 		const users = await getUsersMap(
 			fastify,
