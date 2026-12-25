@@ -29,20 +29,18 @@ const router = (fastify: FastifyInstance, _options: object) => {
 		let steamId: string;
 
 		try {
-			steamId = (await checkLogin(req.url, config.domain)).getBigIntID().toString();
+			steamId = await checkLogin(req.url, config.domain);
 		} catch (e) {
 			console.error(e);
 			return reply.redirect("/");
 		}
 
-		/* eslint-disable @stylistic/indent */
 		const profile = config.steamApiKey
 			? await getSteamProfile(steamId, config.steamApiKey).catch((e: unknown) => {
 					console.error(e);
 					return undefined;
 				})
 			: undefined;
-		/* eslint-enable @stylistic/indent */
 
 		if (!(await fastify.getUser(steamId))) await createUser(fastify, profile ?? steamId);
 

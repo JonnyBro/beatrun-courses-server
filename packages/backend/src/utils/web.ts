@@ -34,7 +34,6 @@ export const getSessionUser = async (fastify: FastifyInstance, req: FastifyReque
 	return fastify.getUser(steamId);
 };
 
-/* eslint-disable @stylistic/indent */
 const sessionGuard =
 	(fastify: FastifyInstance, check: (user: User) => boolean = () => true): preHandlerHookHandler =>
 	async (req, reply) => {
@@ -43,7 +42,6 @@ const sessionGuard =
 
 		req.webUser = user;
 	};
-/* eslint-enable @stylistic/indent */
 
 export const sendBanned = (reply: FastifyReply, user: User) =>
 	reply.status(403).send({

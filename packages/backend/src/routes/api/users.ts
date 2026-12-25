@@ -112,7 +112,6 @@ const router = (fastify: FastifyInstance, _options: object) => {
 				{ limit: 1 },
 			)) > 0;
 
-		/* eslint-disable @stylistic/indent */
 		reply.status(200).send({
 			code: reply.statusCode,
 			data: user
@@ -123,7 +122,6 @@ const router = (fastify: FastifyInstance, _options: object) => {
 					}
 				: null,
 		});
-		/* eslint-enable @stylistic/indent */
 	});
 
 	fastify.get("/api/users/profile/:steamId", async (req, reply) => {

@@ -1,5 +1,4 @@
 import assert from "assert";
-import SteamID from "steamid";
 
 export interface SteamUser {
 	steamid: string;
@@ -146,7 +145,7 @@ export const checkLogin = async (url: string, expectedRealm: string) => {
 	const res = await doSteamRequest(query);
 	assert(res, "Response was not validated by Steam. It may be forged or reused");
 
-	return new SteamID(extractClaimedId(query)![1]);
+	return extractClaimedId(query)![1];
 };
 
 export const getSteamProfile = async (steamId: string, apiKey: string) => {

@@ -4,7 +4,7 @@
 	"type": "module",
 	"scripts": {
 		"start": "node dist/index.js",
-		"build": "rimraf tsconfig.tsbuildinfo dist && pnpm type-check && tsc && tsc-alias",
+		"build": "rm -rf tsconfig.tsbuildinfo dist && pnpm type-check && tsc && tsc-alias",
 		"type-check": "tsc --noEmit",
 		"dev": "tsx watch src/index.ts",
 		"check-courses": "tsx src/scripts/check-courses.ts",
@@ -21,11 +21,9 @@
 		"@napi-rs/lzma": "^1.5.3",
 		"fastify": "^5.12.10",
 		"fastify-plugin": "^6.0.1",
-		"maxmind": "^5.1.1",
-		"steamid": "^2.1.0"
+		"maxmind": "^5.1.1"
 	},
 	"devDependencies": {
-		"rimraf": "^6.1.6",
 		"tsc-alias": "^1.9.12",
 		"tsx": "^4.23.16"
 	}
