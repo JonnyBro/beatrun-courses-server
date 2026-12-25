@@ -1,4 +1,4 @@
-import { existsSync } from "fs";
+import { existsSync, readFileSync } from "fs";
 import { dirname, resolve } from "path";
 import { fileURLToPath } from "url";
 
@@ -8,6 +8,11 @@ const envPath = resolve(here, "../../../.env");
 
 /** The built website, served by the backend when it exists */
 export const frontendPath = resolve(here, "../../frontend/dist");
+
+const pkg = JSON.parse(readFileSync(resolve(here, "../../../package.json"), "utf-8")) as { version: string };
+
+/** From the root package.json, the packages don't have their own */
+export const version = pkg.version;
 
 // Variables that are already set (docker, pm2, the shell) win over the file
 if (existsSync(envPath)) process.loadEnvFile(envPath);

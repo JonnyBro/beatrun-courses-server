@@ -1,5 +1,4 @@
-import config, { frontendPath } from "@/config.js";
-import pkg from "@/../package.json" with { type: "json" };
+import config, { frontendPath, version } from "@/config.js";
 import { adminRouter, coursesRouter, devicesRouter, leaderboardRouter, usersRouter } from "@/routes/api/index.js";
 import authRouter from "@/routes/auth.js";
 import fastifyFormbody from "@fastify/formbody";
@@ -62,7 +61,7 @@ fastify.listen(
 	{
 		host: config.host,
 		port: config.port,
-		listenTextResolver: address => `Server v${pkg.version} is listening at ${address}`,
+		listenTextResolver: address => `Server v${version} is listening at ${address}`,
 	},
 	err => {
 		if (err) {

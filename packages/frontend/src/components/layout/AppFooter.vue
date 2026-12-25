@@ -1,3 +1,7 @@
+<script setup lang="ts">
+const version = __APP_VERSION__;
+</script>
+
 <template>
 	<footer class="border-t">
 		<div
@@ -6,14 +10,17 @@
 			<i18n-t keypath="footer.tagline" tag="p">
 				<template #key><kbd>F4</kbd></template>
 			</i18n-t>
-			<a
-				href="https://github.com/JonnyBro/beatrun-courses-server"
-				target="_blank"
-				rel="noopener"
-				class="hover:text-hl"
-			>
-				{{ $t("footer.source") }}
-			</a>
+			<div class="flex items-center gap-3">
+				<span>v{{ version }}</span>
+				<a
+					href="https://github.com/JonnyBro/beatrun-courses-server"
+					target="_blank"
+					rel="noopener"
+					class="hover:text-hl"
+				>
+					{{ $t("footer.source") }}
+				</a>
+			</div>
 		</div>
 	</footer>
 </template>
