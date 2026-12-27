@@ -62,7 +62,7 @@ The new language shows up in the picker by itself and is picked by default for b
 
 The backend sends security headers with a Content Security Policy (inline scripts are allowed by hash, read from the built `index.html` on startup). HSTS is only sent when `DOMAIN` is `https://`.
 
-Requests are limited per IP and answer `429` past the limit: 300 a minute for the API in general, 10 for uploading or replacing a course, 30 for records, 60 for downloads, 20 for key checks, game sign-in and the Steam login, 30 for sign-in polls. Behind a proxy set `BEHIND_PROXY=true`, otherwise everyone shares the proxy's IP.
+Requests are limited per IP and answer `429` past the limit: 300 a minute for the API in general, 10 for uploading or replacing a course, 30 for records, 60 for downloads, 20 for key checks, game sign-in and the Steam login, 30 for sign-in polls. Behind a proxy set `BEHIND_PROXY=true`, otherwise everyone shares the proxy's IP. Only the last address in `X-Forwarded-For` is used. If you have Cloudflare in front of nginx, set up `real_ip` in nginx, or players will share Cloudflare's IPs.
 
 ### Game
 

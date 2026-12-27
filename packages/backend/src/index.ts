@@ -13,7 +13,9 @@ import { sessionPlugin } from "./plugins/session.js";
 import { loadGeoIp } from "./utils/geoip.js";
 
 const fastify = Fastify({
-	trustProxy: config.isBehindProxy,
+	// Only the closest proxy, the rest of X-Forwarded-For can be made up by the client.
+	// Not just 1: Fastify trusts nobody when it gets a number
+	trustProxy: config.isBehindProxy ? (_address, hop) => hop < 1 : false,
 	routerOptions: {
 		ignoreTrailingSlash: true,
 	},

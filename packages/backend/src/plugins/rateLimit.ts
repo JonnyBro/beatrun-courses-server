@@ -8,7 +8,8 @@ export const rateLimitPlugin = fastifyPlugin(async (fastify: FastifyInstance) =>
 		global: true,
 		max: 300,
 		timeWindow: "1 minute",
-		allowList: req => !req.url.startsWith("/api") && !req.url.startsWith("/auth"),
+		// The matched route and not req.url: the router decodes the path, so /%61pi/... is /api/... too
+		allowList: req => !/^\/(api|auth)(\/|$)/.test(req.routeOptions.url ?? ""),
 		errorResponseBuilder: (_req, context) => ({
 			statusCode: 429,
 			code: 429,
