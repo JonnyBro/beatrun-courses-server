@@ -17,13 +17,6 @@ export interface SteamUser {
 	personastateflags: number;
 }
 
-const canonicalizeRealm = (realm: string) => {
-	const match = realm.match(/^(https?:\/\/[^:/]+(?::\d+)?)/);
-	assert(match, `"${realm}" does not appear to be a valid realm`);
-
-	return match[1].toLowerCase();
-};
-
 const buildQuery = (parsedUrl: URL) => {
 	const query: Record<string, string> = {};
 
@@ -73,7 +66,7 @@ const sanitizeQuery = (query: Record<string, string>, expectedRealm: string) => 
 	// because it's very important that it be a signed parameter.
 	assert(sanitizedQuery["openid.return_to"], "No 'openid.return_to' parameter is present in the URL");
 
-	const realm = canonicalizeRealm(sanitizedQuery["openid.return_to"]);
+	const realm = new URL(sanitizedQuery["openid.return_to"]).origin;
 	assert(realm === expectedRealm, `Return realm "${realm}" does not match expected realm "${expectedRealm}"`);
 
 	const claimedId = extractClaimedId(sanitizedQuery);
