@@ -71,7 +71,7 @@ export const sessionPlugin = fastifyPlugin(async (fastify: FastifyInstance) => {
 		rolling: false,
 		saveUninitialized: false,
 		cookie: {
-			secure: config.production,
+			secure: config.domain.startsWith("https://"),
 			httpOnly: true,
 			sameSite: "lax",
 			maxAge: MAX_AGE,
