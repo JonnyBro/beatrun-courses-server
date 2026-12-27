@@ -7,7 +7,10 @@ import { FastifyInstance, FastifyRequest } from "fastify";
 const getRedirect = (req: FastifyRequest) => {
 	const { redirect } = req.query as { redirect?: string };
 
-	return redirect && redirect.startsWith("/") && !redirect.startsWith("//") ? redirect : "/profile";
+	const url = redirect ? URL.parse(redirect, config.domain) : null;
+
+	// The full address, a path like "/.//example.com" turns into "//example.com" and leads to another site
+	return url && url.origin === new URL(config.domain).origin ? url.href : "/profile";
 };
 
 // A new session id on every login, so an id planted before it (session fixation) is worthless
