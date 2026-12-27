@@ -100,6 +100,7 @@ const doSteamRequest = async (body: Record<string, string>) => {
 				Referer: "https://steamcommunity.com/",
 			},
 			body: new URLSearchParams(body).toString(),
+			signal: AbortSignal.timeout(5000),
 		});
 
 		if (!res.ok) {
@@ -144,6 +145,7 @@ export const checkLogin = async (url: string, expectedRealm: string) => {
 export const getSteamProfile = async (steamId: string, apiKey: string) => {
 	const res = await fetch(
 		`https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/?key=${apiKey}&steamids=${steamId}`,
+		{ signal: AbortSignal.timeout(5000) },
 	);
 
 	let data;
