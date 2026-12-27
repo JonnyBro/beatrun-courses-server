@@ -1,5 +1,6 @@
 import { Course, CourseRecord, PendingRecord, User } from "@/types.js";
 import { AdminLogEntry, logAdminAction } from "@/utils/adminLog.js";
+import { isMapName } from "@/utils/courseValidation.js";
 import { sanitize } from "@/utils/functions.js";
 import { saveRecord } from "@/utils/records.js";
 import {
@@ -176,7 +177,13 @@ const router = (fastify: FastifyInstance, _options: object) => {
 
 			const update: Record<string, unknown> = {};
 			if (body.name !== undefined) update.name = body.name.trim();
-			if (body.mapName !== undefined) update.mapName = body.mapName.trim();
+			if (body.mapName !== undefined) {
+				const mapName = body.mapName.trim();
+				if (!isMapName(mapName)) {
+					return reply.status(400).send({ code: reply.statusCode, message: "Invalid map name" });
+				}
+				update.mapName = mapName;
+			}
 			if (body.workshopId !== undefined) {
 				if (body.workshopId && !isWorkshopId(body.workshopId)) {
 					return reply.status(400).send({ code: reply.statusCode, message: "Workshop ID must be a number" });
