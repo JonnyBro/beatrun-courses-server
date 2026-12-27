@@ -131,21 +131,24 @@ export const saveRecord = async (
 ) => {
 	const records = fastify.getCollection("records")!;
 	const now = Date.now();
-	const previous = (await records.findOne({ courseCode: code, steamId })) as CourseRecord | null;
-	const isPersonalBest = !previous || time < previous.time;
+	const own = { courseCode: code, steamId };
+	const run = { time, settings, updatedAt: now };
 
-	await records.updateOne(
-		{ courseCode: code, steamId },
-		{
-			$inc: { runs: 1 },
-			$setOnInsert: { createdAt: now },
-			...(isPersonalBest ? { $set: { time, settings, updatedAt: now } } : {}),
-		},
+	const { upsertedCount } = await records.updateOne(
+		own,
+		{ $inc: { runs: 1 }, $setOnInsert: { createdAt: now, ...run } },
 		{ upsert: true },
 	);
+
+	// Compared by the database, so of two runs saved at once the slower one can't replace the faster one
+	const isPersonalBest =
+		upsertedCount > 0 ||
+		(await records.updateOne({ ...own, time: { $gt: time } }, { $set: run })).modifiedCount > 0;
+	const current = isPersonalBest ? null : ((await records.findOne(own)) as CourseRecord | null);
+
 	await fastify.getCoursesCollection()?.updateOne({ code }, { $inc: { runsCount: 1 } });
 
-	const best = isPersonalBest ? time : previous.time;
+	const best = current?.time ?? time;
 	const banned = await getBannedSteamIds(fastify);
 	const position =
 		(await records.countDocuments({ courseCode: code, steamId: { $nin: banned }, time: { $lt: best } })) + 1;
