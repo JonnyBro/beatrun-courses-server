@@ -130,8 +130,9 @@ export const POINTS_PER_PLAYER = 100;
 
 export const courseWorth = (players: number) => Math.min(MAX_COURSE_POINTS, POINTS_PER_PLAYER * players);
 
+// The best time doesn't count banned players, so their own time can be faster than it
 export const recordPoints = (time: number, bestTime: number, players: number) =>
-	Math.round((courseWorth(players) * bestTime) / time);
+	Math.round((courseWorth(players) * Math.min(bestTime, time)) / time);
 
 export interface PlayerStanding {
 	steamId: string;
