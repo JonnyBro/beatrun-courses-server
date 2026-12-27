@@ -90,7 +90,7 @@ Body:    time=<seconds>, splits=<JSON array of seconds between checkpoints>, set
 
 Saves a finished run. The game knows a loaded course only by `Course_ID` (`util.CRC()` of the course JSON), so every course stores the same CRC32 in `crc`. Only the best time per player is kept, every call counts as a run.
 Answers `{ code, message, data: { code, name, personalBest, best, position } }`, or `404` if the course isn't in the database.
-`code` is only used when that course has the same CRC, courses with the same content share it. A run whose splits don't add up to the time or don't match the checkpoints is rejected with `400`. A run faster than `sv_maxvelocity` allows between two checkpoints answers `202` and waits for an admin in `pendingRecords`.
+`code` is only used when that course has the same CRC, courses with the same content share it. A run whose splits don't add up to the time or don't match the checkpoints is rejected with `400`. A run faster than `sv_maxvelocity` allows between two checkpoints answers `202` and waits for an admin in `pendingRecords`, unless the player already has a better time, then it only counts as a run.
 
 `settings` are the game settings the run was made with: `purist`, `puristWallrun`, `kickGlitch` (0-2), `speedLimit`, `gravity` (`sv_gravity`), `airAccelerate` (`sv_airaccelerate`), `overdrive`, `rollSpeedLoss`, `dropkick`, `quakeJump`, `sideStep`, `totsugeki`, `totsugekiSpam`, `totsugekiHeading`, `totsugekiDir`, `quickturnGround`, and `changed` when something was switched during the run. Unknown ones are ignored, a wrong type answers `400`. They are saved with the best time and only shown, they don't affect places or points. Older versions of the game don't send them, those times have `settings: null`.
 

@@ -452,13 +452,20 @@ const router = (fastify: FastifyInstance, _options: object) => {
 			}
 
 			if (!check.ok) {
-				await savePendingRecord(fastify, code, user.steamId, time, splits, settings, check.flag);
+				const own = await fastify
+					.getCollection("records")
+					?.findOne({ courseCode: code, steamId: user.steamId });
 
-				return reply.status(202).send({
-					code: reply.statusCode,
-					message: "The run is waiting for review",
-					data: { code, name: course.name, pending: true },
-				});
+				// A run that doesn't beat the player's time changes nothing, no need to bother an admin with it
+				if (!own || time < own.time) {
+					await savePendingRecord(fastify, code, user.steamId, time, splits, settings, check.flag);
+
+					return reply.status(202).send({
+						code: reply.statusCode,
+						message: "The run is waiting for review",
+						data: { code, name: course.name, pending: true },
+					});
+				}
 			}
 
 			const { isPersonalBest, best, position } = await saveRecord(fastify, code, user.steamId, time, settings);
