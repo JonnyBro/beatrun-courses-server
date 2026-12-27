@@ -44,7 +44,7 @@ Set `DOMAIN=http://localhost:5173` and `PRODUCTION=false` in `.env` so Steam log
 
 With `PRODUCTION=false` there are also test accounts that don't need Steam: `/auth/dev/admin`, `/auth/dev/user` and `/auth/dev/user2`, or the DEV button in the header.
 
-Run the tests - `pnpm --filter ./packages/backend test`. They don't need the database.
+Run the tests - `pnpm test`. They don't need the database.
 
 ---
 
