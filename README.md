@@ -106,9 +106,9 @@ Replaces the course file and keeps the code. Only for the author or an admin and
 
 | Method             | Path                                                                       | Notes                                                        |
 | ------------------ | -------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| GET                | `/api/stats`                                                               | Totals                                                       |
+| GET                | `/api/stats`                                                               | Totals, up to a minute old                                   |
 | GET                | `/api/courses/search?q&map&author&sort&page&limit`                         | `sort`: newest, oldest, downloads, runs, name                |
-| GET                | `/api/courses/maps`                                                        | Maps with course counts                                      |
+| GET                | `/api/courses/maps`                                                        | Maps with course counts, up to a minute old                  |
 | GET                | `/api/courses/info/:code`                                                  | Course details and stats                                     |
 | GET                | `/api/courses/info/:code/records?page&limit`                               | Course leaderboard                                           |
 | GET                | `/api/courses/file/:code`                                                  | Course file as the game saves it                             |

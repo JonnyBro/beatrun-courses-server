@@ -7,6 +7,7 @@ import { limits } from "@/plugins/rateLimit.js";
 import { compressCourse, CourseTooBigError, decompressCourse, MAX_COURSE_SIZE } from "@/utils/lzma.js";
 import { checkRun, parseSettings, parseSplits, savePendingRecord, saveRecord } from "@/utils/records.js";
 import {
+	cacheForMinute,
 	courseWorth,
 	decodeCourseData,
 	escapeRegex,
@@ -142,6 +143,15 @@ const replaceCourseData = async (
 
 	return removed?.deletedCount ?? 0;
 };
+
+const maps = cacheForMinute(async fastify => {
+	const counts = await fastify
+		.getCoursesCollection()
+		?.aggregate([{ $group: { _id: "$mapName", count: { $sum: 1 } } }, { $sort: { count: -1, _id: 1 } }])
+		.toArray();
+
+	return (counts ?? []).filter(m => m._id).map(m => ({ name: m._id as string, count: m.count as number }));
+});
 
 const router = (fastify: FastifyInstance, _options: object) => {
 	fastify.post(
@@ -532,15 +542,7 @@ const router = (fastify: FastifyInstance, _options: object) => {
 	});
 
 	fastify.get("/api/courses/maps", async (_req, reply) => {
-		const maps = await fastify
-			.getCoursesCollection()
-			?.aggregate([{ $group: { _id: "$mapName", count: { $sum: 1 } } }, { $sort: { count: -1, _id: 1 } }])
-			.toArray();
-
-		reply.status(200).send({
-			code: reply.statusCode,
-			data: (maps ?? []).filter(m => m._id).map(m => ({ name: m._id as string, count: m.count as number })),
-		});
+		reply.status(200).send({ code: reply.statusCode, data: await maps.get(fastify) });
 	});
 
 	fastify.get("/api/courses/info/:code", async (req, reply) => {

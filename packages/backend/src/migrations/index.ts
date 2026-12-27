@@ -8,6 +8,7 @@ import sessions from "./006-sessions.js";
 import hashedKeys from "./007-hashed-keys.js";
 import adminLog from "./008-admin-log.js";
 import devices from "./009-devices.js";
+import coursesUploadedIndex from "./010-courses-uploaded-index.js";
 import { Migration } from "./types.js";
 
 // Append only, never reorder or edit migrations that have already been applied
@@ -21,6 +22,7 @@ const migrations: Migration[] = [
 	hashedKeys,
 	adminLog,
 	devices,
+	coursesUploadedIndex,
 ];
 
 type AppliedMigration = { _id: string; appliedAt: Date };

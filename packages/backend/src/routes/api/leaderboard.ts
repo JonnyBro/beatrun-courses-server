@@ -1,39 +1,47 @@
-import { getBannedSteamIds, getStandings, getUsersMap, parsePagination, toPublicUser } from "@/utils/web.js";
+import {
+	cacheForMinute,
+	getBannedSteamIds,
+	getStandings,
+	getUsersMap,
+	parsePagination,
+	toPublicUser,
+} from "@/utils/web.js";
 import { FastifyInstance } from "fastify";
+
+const stats = cacheForMinute(async fastify => {
+	const courses = fastify.getCoursesCollection()!;
+
+	const [coursesCount, users, records, maps, totals] = await Promise.all([
+		courses.countDocuments(),
+		fastify.getUsersCollection()?.countDocuments(),
+		fastify.getCollection("records")?.countDocuments(),
+		courses.distinct("mapName"),
+		courses
+			.aggregate([
+				{
+					$group: {
+						_id: null,
+						downloads: { $sum: "$downloadCount" },
+						runs: { $sum: { $ifNull: ["$runsCount", 0] } },
+					},
+				},
+			])
+			.toArray(),
+	]);
+
+	return {
+		courses: coursesCount,
+		users: users ?? 0,
+		records: records ?? 0,
+		maps: maps.filter(Boolean).length,
+		downloads: (totals[0]?.downloads as number | undefined) ?? 0,
+		runs: (totals[0]?.runs as number | undefined) ?? 0,
+	};
+});
 
 const router = (fastify: FastifyInstance, _options: object) => {
 	fastify.get("/api/stats", async (_req, reply) => {
-		const courses = fastify.getCoursesCollection()!;
-
-		const [coursesCount, users, records, maps, totals] = await Promise.all([
-			courses.countDocuments(),
-			fastify.getUsersCollection()?.countDocuments(),
-			fastify.getCollection("records")?.countDocuments(),
-			courses.distinct("mapName"),
-			courses
-				.aggregate([
-					{
-						$group: {
-							_id: null,
-							downloads: { $sum: "$downloadCount" },
-							runs: { $sum: { $ifNull: ["$runsCount", 0] } },
-						},
-					},
-				])
-				.toArray(),
-		]);
-
-		reply.status(200).send({
-			code: reply.statusCode,
-			data: {
-				courses: coursesCount,
-				users: users ?? 0,
-				records: records ?? 0,
-				maps: maps.filter(Boolean).length,
-				downloads: totals[0]?.downloads ?? 0,
-				runs: totals[0]?.runs ?? 0,
-			},
-		});
+		reply.status(200).send({ code: reply.statusCode, data: await stats.get(fastify) });
 	});
 
 	fastify.get("/api/leaderboard/players", async (req, reply) => {

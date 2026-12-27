@@ -182,25 +182,35 @@ const calculateStandings = async (fastify: FastifyInstance) => {
 	);
 };
 
-const STANDINGS_TTL = 60 * 1000;
+const CACHE_TTL = 60 * 1000;
 
-let standingsCache: { standings: Promise<PlayerStanding[]>; expiresAt: number } | undefined;
+/** For results that read a whole collection, they are kept for a minute */
+export const cacheForMinute = <T>(load: (fastify: FastifyInstance) => Promise<T>) => {
+	let cache: { result: Promise<T>; expiresAt: number } | undefined;
 
-/** Reads every record, so the result is kept for a minute */
-export const getStandings = (fastify: FastifyInstance) => {
-	if (standingsCache && standingsCache.expiresAt > Date.now()) return standingsCache.standings;
+	const get = (fastify: FastifyInstance) => {
+		if (cache && cache.expiresAt > Date.now()) return cache.result;
 
-	const entry = { standings: calculateStandings(fastify), expiresAt: Date.now() + STANDINGS_TTL };
-	standingsCache = entry;
+		const entry = { result: load(fastify), expiresAt: Date.now() + CACHE_TTL };
+		cache = entry;
 
-	entry.standings.catch(() => {
-		if (standingsCache === entry) standingsCache = undefined;
-	});
+		entry.result.catch(() => {
+			if (cache === entry) cache = undefined;
+		});
 
-	return entry.standings;
+		return entry.result;
+	};
+
+	const reset = () => {
+		cache = undefined;
+	};
+
+	return { get, reset };
 };
+
+const standings = cacheForMinute(calculateStandings);
+
+export const getStandings = standings.get;
 
 /** Call after bans and removed records, new times can wait for the cache to expire */
-export const resetStandings = () => {
-	standingsCache = undefined;
-};
+export const resetStandings = standings.reset;
