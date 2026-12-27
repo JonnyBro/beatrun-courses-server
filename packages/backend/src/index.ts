@@ -19,7 +19,7 @@ const fastify = Fastify({
 	routerOptions: {
 		ignoreTrailingSlash: true,
 	},
-	logger: !config.production,
+	logger: { level: config.production ? "error" : "info" },
 });
 
 // Plugins
