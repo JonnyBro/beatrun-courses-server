@@ -169,16 +169,3 @@ export const getSteamProfile = async (steamId: string, apiKey: string) => {
 
 	return profile as SteamUser;
 };
-
-export const hasGame = async (steamId: string, apiKey: string, gameId: number) => {
-	const res = (
-		await fetch(
-			`https://api.steampowered.com/IPlayerService/GetOwnedGames/v0001/?key=${apiKey}&steamid=${steamId}&format=json`,
-		).then(r => r.json())
-	).response;
-
-	if (res.games && res.games.find((g: Record<string, unknown>) => g.appid === gameId)) {
-		return true;
-	}
-	return false;
-};

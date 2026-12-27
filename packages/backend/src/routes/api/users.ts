@@ -2,7 +2,6 @@ import { limits } from "@/plugins/rateLimit.js";
 import { Course, CourseRecord } from "@/types.js";
 import { logAdminAction } from "@/utils/adminLog.js";
 import { devices, getDeviceFromToken } from "@/utils/devices.js";
-import { getUserFromSteamId } from "@/utils/functions.js";
 import {
 	getBannedSteamIds,
 	getSessionUser,
@@ -17,14 +16,6 @@ import {
 import { FastifyInstance } from "fastify";
 
 const router = (fastify: FastifyInstance, _options: object) => {
-	fastify.get("/api/users/get/:id", { preHandler: requireAdmin(fastify) }, async (req, reply) => {
-		const params = req.params as { id: string };
-		const user = await getUserFromSteamId(fastify, params.id);
-		if (!user) return reply.status(404).send({ code: reply.statusCode, message: "No user found" });
-
-		reply.status(200).send({ code: reply.statusCode, data: user });
-	});
-
 	fastify.get(
 		"/api/key/validate",
 		{
@@ -65,7 +56,7 @@ const router = (fastify: FastifyInstance, _options: object) => {
 			return reply.status(403).send({ code: reply.statusCode, message: "Forbidden" });
 		}
 
-		const user = await getUserFromSteamId(fastify, params.id);
+		const user = await fastify.getUser(params.id);
 		if (!user) {
 			return reply.status(404).send({ code: reply.statusCode, message: "User not found" });
 		}

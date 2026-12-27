@@ -27,13 +27,6 @@ export const createUser = async (fastify: FastifyInstance, data: SteamUser | str
 	return res as User;
 };
 
-export const getUserFromSteamId = async (fastify: FastifyInstance, data: SteamUser | string) => {
-	const user = await fastify.getUser(isSteamUser(data) ? data.steamid : data);
-	if (!user) return;
-
-	return user;
-};
-
 export const generateRandomString = (length: number, chars = charsList) => {
 	let result = "";
 	const charactersLength = chars.length;
@@ -45,17 +38,14 @@ export const generateRandomString = (length: number, chars = charsList) => {
 	return result;
 };
 
-export const sanitize = (string?: string, forceLowercase = false, strict = false) => {
+export const sanitize = (string?: string) => {
 	if (!string) return;
 
 	string = string.toString().trim();
 
-	let clean = string.replace(/[~`!@#$%^&*()=+[\]{}|\\;:'",<.>/?\u2018\u2019\u201C\u201D\u2013\u2014]/g, "");
-	clean = clean.replace(/&#\d+;/g, "");
+	const clean = string.replace(/[~`!@#$%^&*()=+[\]{}|\\;:'",<.>/?\u2018\u2019\u201C\u201D\u2013\u2014]/g, "");
 
-	if (strict) clean = clean.replace(/\s+/g, "_").replace(/[^\u0400-\u04FF\w-]/g, "");
-
-	return forceLowercase ? clean.toLowerCase() : clean;
+	return clean;
 };
 
 export const randomNum = (min: number = 0, max: number = 100) => Math.floor(Math.random() * (max - min + 1)) + min;
