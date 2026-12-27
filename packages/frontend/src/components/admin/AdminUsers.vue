@@ -246,7 +246,7 @@ const removal = useMutation({
 												<DropdownMenuSeparator />
 												<DropdownMenuItem
 													variant="destructive"
-													:disabled="user.steamId === me?.steamId"
+													:disabled="user.steamId === me?.steamId || Boolean(user.ban)"
 													@select="toDelete = user"
 												>
 													<Trash2 />

@@ -128,7 +128,7 @@ Replaces the course file and keeps the code. Only for the author or an admin and
 
 `/auth?redirect=/path` signs in through Steam and comes back to that page, `/profile` by default.
 
-Banned users can't upload or update courses or submit times, these endpoints answer `403` with `data: { banned: true, reason, at }`. Banned players are hidden from leaderboards and don't count for points. Admins have to lose their admin rights before they can be banned.
+Banned users can't upload or update courses or submit times, these endpoints answer `403` with `data: { banned: true, reason, at }`. Banned players are hidden from leaderboards and don't count for points. Admins have to lose their admin rights before they can be banned. Banned users can't be deleted, that would remove the ban too.
 
 ---
 

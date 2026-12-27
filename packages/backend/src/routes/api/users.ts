@@ -70,6 +70,11 @@ const router = (fastify: FastifyInstance, _options: object) => {
 			return reply.status(404).send({ code: reply.statusCode, message: "User not found" });
 		}
 
+		// The ban is stored in the user, deleting one would let them sign in again without it
+		if (user.ban) {
+			return reply.status(400).send({ code: reply.statusCode, message: "Unban the user first" });
+		}
+
 		const users = fastify.getCollection("users");
 
 		const res = await users?.deleteOne({ steamId: params.id });
