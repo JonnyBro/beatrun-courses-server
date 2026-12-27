@@ -330,7 +330,7 @@ const router = (fastify: FastifyInstance, _options: object) => {
 
 			const pending = (await fastify
 				.getCollection("pendingRecords")
-				?.findOneAndDelete({ _id: new mongodb.ObjectId(id) })) as PendingRecord | null;
+				?.findOne({ _id: new mongodb.ObjectId(id) })) as PendingRecord | null;
 			if (!pending) return reply.status(404).send({ code: reply.statusCode, message: "Record not found" });
 
 			if (!(await fastify.getCourse(pending.courseCode))) {
@@ -338,6 +338,8 @@ const router = (fastify: FastifyInstance, _options: object) => {
 			}
 
 			await saveRecord(fastify, pending.courseCode, pending.steamId, pending.time, pending.settings ?? null);
+			// Only after saving, so an error can't lose the run. A faster run could have replaced this one meanwhile
+			await fastify.getCollection("pendingRecords")?.deleteOne({ _id: pending._id, time: pending.time });
 			await logAdminAction(fastify, req.webUser!, "pending.approve", pending.courseCode, {
 				player: pending.steamId,
 				time: pending.time,
