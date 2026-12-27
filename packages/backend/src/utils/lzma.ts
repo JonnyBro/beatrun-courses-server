@@ -1,7 +1,7 @@
 import { lzma } from "@napi-rs/lzma";
 
-/** A course JSON this big is far past what the game can load (its own limit is 4096 elements) */
-export const MAX_COURSE_SIZE = 8 * 1024 * 1024;
+/** 4096 elements, the limit of the game, take about 0.5 MB. Bigger files are junk that is slow to compress */
+export const MAX_COURSE_SIZE = 2 * 1024 * 1024;
 
 // util.Compress() in GMod writes the .lzma (LZMA alone) format: 5 bytes of properties, then the uncompressed size
 const HEADER_SIZE = 13;
