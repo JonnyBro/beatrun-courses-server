@@ -55,7 +55,8 @@ export const requireUser = (fastify: FastifyInstance) => sessionGuard(fastify);
 export const requireAdmin = (fastify: FastifyInstance) => sessionGuard(fastify, user => Boolean(user.admin));
 
 export const parsePagination = (query: { page?: string | number; limit?: string | number }, defaultLimit = 24) => {
-	const page = Math.max(1, Math.floor(Number(query.page) || 1));
+	// Mongo refuses a skip that doesn't fit in 64 bits
+	const page = Math.min(1_000_000, Math.max(1, Math.floor(Number(query.page) || 1)));
 	const limit = Math.min(100, Math.max(1, Math.floor(Number(query.limit) || defaultLimit)));
 
 	return { page, limit, skip: (page - 1) * limit };

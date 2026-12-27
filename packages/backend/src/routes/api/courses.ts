@@ -492,54 +492,58 @@ const router = (fastify: FastifyInstance, _options: object) => {
 	// Web API
 	// ---------------------------------------------------------------------
 
-	fastify.get("/api/courses/search", async (req, reply) => {
-		const query = req.query as {
-			q?: string;
-			map?: string;
-			author?: string;
-			sort?: string;
-			page?: string;
-			limit?: string;
-		};
-		const { page, limit, skip } = parsePagination(query);
+	fastify.get(
+		"/api/courses/search",
+		{ schema: { querystring: { type: "object", properties: { q: { type: "string" } } } } },
+		async (req, reply) => {
+			const query = req.query as {
+				q?: string;
+				map?: string;
+				author?: string;
+				sort?: string;
+				page?: string;
+				limit?: string;
+			};
+			const { page, limit, skip } = parsePagination(query);
 
-		const filter: Record<string, unknown> = {};
-		if (query.q?.trim()) {
-			const regex = { $regex: escapeRegex(query.q.trim()), $options: "i" };
-			filter.$or = [{ name: regex }, { code: regex }, { mapName: regex }, { "uploadedBy.username": regex }];
-		}
-		if (query.map) filter.mapName = query.map;
-		if (query.author) filter["uploadedBy.steamId"] = query.author;
+			const filter: Record<string, unknown> = {};
+			if (query.q?.trim()) {
+				const regex = { $regex: escapeRegex(query.q.trim()), $options: "i" };
+				filter.$or = [{ name: regex }, { code: regex }, { mapName: regex }, { "uploadedBy.username": regex }];
+			}
+			if (query.map) filter.mapName = query.map;
+			if (query.author) filter["uploadedBy.steamId"] = query.author;
 
-		const sorts: Record<string, Record<string, 1 | -1>> = {
-			newest: { uploadedAt: -1 },
-			oldest: { uploadedAt: 1 },
-			downloads: { downloadCount: -1, uploadedAt: -1 },
-			runs: { runsCount: -1, uploadedAt: -1 },
-			name: { name: 1 },
-		};
+			const sorts: Record<string, Record<string, 1 | -1>> = {
+				newest: { uploadedAt: -1 },
+				oldest: { uploadedAt: 1 },
+				downloads: { downloadCount: -1, uploadedAt: -1 },
+				runs: { runsCount: -1, uploadedAt: -1 },
+				name: { name: 1 },
+			};
 
-		const courses = fastify.getCoursesCollection()!;
-		const [items, total] = await Promise.all([
-			courses
-				.find(filter, { projection: { data: 0 } })
-				.sort(sorts[query.sort ?? ""] ?? sorts.newest)
-				.skip(skip)
-				.limit(limit)
-				.toArray(),
-			courses.countDocuments(filter),
-		]);
+			const courses = fastify.getCoursesCollection()!;
+			const [items, total] = await Promise.all([
+				courses
+					.find(filter, { projection: { data: 0 } })
+					.sort(sorts[query.sort ?? ""] ?? sorts.newest)
+					.skip(skip)
+					.limit(limit)
+					.toArray(),
+				courses.countDocuments(filter),
+			]);
 
-		reply.status(200).send({
-			code: reply.statusCode,
-			data: {
-				items: await toPublicCourses(fastify, items as Course[]),
-				total,
-				page,
-				pages: Math.max(1, Math.ceil(total / limit)),
-			},
-		});
-	});
+			reply.status(200).send({
+				code: reply.statusCode,
+				data: {
+					items: await toPublicCourses(fastify, items as Course[]),
+					total,
+					page,
+					pages: Math.max(1, Math.ceil(total / limit)),
+				},
+			});
+		},
+	);
 
 	fastify.get("/api/courses/maps", async (_req, reply) => {
 		reply.status(200).send({ code: reply.statusCode, data: await maps.get(fastify) });

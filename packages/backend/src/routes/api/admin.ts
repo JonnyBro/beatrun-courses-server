@@ -15,57 +15,64 @@ import { mongodb } from "@fastify/mongodb";
 import { FastifyInstance } from "fastify";
 
 const router = (fastify: FastifyInstance, _options: object) => {
-	fastify.get("/api/admin/users", { preHandler: requireAdmin(fastify) }, async (req, reply) => {
-		const query = req.query as { q?: string; page?: string; limit?: string };
-		const { page, limit, skip } = parsePagination(query, 25);
+	fastify.get(
+		"/api/admin/users",
+		{
+			preHandler: requireAdmin(fastify),
+			schema: { querystring: { type: "object", properties: { q: { type: "string" } } } },
+		},
+		async (req, reply) => {
+			const query = req.query as { q?: string; page?: string; limit?: string };
+			const { page, limit, skip } = parsePagination(query, 25);
 
-		const filter: Record<string, unknown> = {};
-		if (query.q?.trim()) {
-			const regex = { $regex: escapeRegex(query.q.trim()), $options: "i" };
-			filter.$or = [{ username: regex }, { steamId: regex }];
-		}
+			const filter: Record<string, unknown> = {};
+			if (query.q?.trim()) {
+				const regex = { $regex: escapeRegex(query.q.trim()), $options: "i" };
+				filter.$or = [{ username: regex }, { steamId: regex }];
+			}
 
-		const users = fastify.getUsersCollection()!;
-		const [items, total] = await Promise.all([
-			users.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).toArray(),
-			users.countDocuments(filter),
-		]);
+			const users = fastify.getUsersCollection()!;
+			const [items, total] = await Promise.all([
+				users.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).toArray(),
+				users.countDocuments(filter),
+			]);
 
-		const steamIds = items.map(u => u.steamId as string);
-		const [courses, records] = await Promise.all([
-			fastify
-				.getCoursesCollection()
-				?.aggregate([
-					{ $match: { "uploadedBy.steamId": { $in: steamIds } } },
-					{ $group: { _id: "$uploadedBy.steamId", count: { $sum: 1 } } },
-				])
-				.toArray(),
-			fastify
-				.getCollection("records")
-				?.aggregate([
-					{ $match: { steamId: { $in: steamIds } } },
-					{ $group: { _id: "$steamId", count: { $sum: 1 } } },
-				])
-				.toArray(),
-		]);
-		const coursesMap = new Map((courses ?? []).map(c => [c._id as string, c.count as number]));
-		const recordsMap = new Map((records ?? []).map(c => [c._id as string, c.count as number]));
+			const steamIds = items.map(u => u.steamId as string);
+			const [courses, records] = await Promise.all([
+				fastify
+					.getCoursesCollection()
+					?.aggregate([
+						{ $match: { "uploadedBy.steamId": { $in: steamIds } } },
+						{ $group: { _id: "$uploadedBy.steamId", count: { $sum: 1 } } },
+					])
+					.toArray(),
+				fastify
+					.getCollection("records")
+					?.aggregate([
+						{ $match: { steamId: { $in: steamIds } } },
+						{ $group: { _id: "$steamId", count: { $sum: 1 } } },
+					])
+					.toArray(),
+			]);
+			const coursesMap = new Map((courses ?? []).map(c => [c._id as string, c.count as number]));
+			const recordsMap = new Map((records ?? []).map(c => [c._id as string, c.count as number]));
 
-		reply.status(200).send({
-			code: reply.statusCode,
-			data: {
-				items: (items as User[]).map(u => ({
-					...toPublicUser(u),
-					ban: u.ban ?? null,
-					courses: coursesMap.get(u.steamId) ?? 0,
-					records: recordsMap.get(u.steamId) ?? 0,
-				})),
-				total,
-				page,
-				pages: Math.max(1, Math.ceil(total / limit)),
-			},
-		});
-	});
+			reply.status(200).send({
+				code: reply.statusCode,
+				data: {
+					items: (items as User[]).map(u => ({
+						...toPublicUser(u),
+						ban: u.ban ?? null,
+						courses: coursesMap.get(u.steamId) ?? 0,
+						records: recordsMap.get(u.steamId) ?? 0,
+					})),
+					total,
+					page,
+					pages: Math.max(1, Math.ceil(total / limit)),
+				},
+			});
+		},
+	);
 
 	fastify.patch(
 		"/api/admin/users/:steamId",
