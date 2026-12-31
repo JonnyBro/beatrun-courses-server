@@ -42,6 +42,8 @@ export interface CourseContent {
 	entities: object[];
 	speed?: unknown;
 	spawnables?: object[];
+	/** Rules set by the author, the same names as in RunSettings */
+	rules?: unknown;
 }
 
 export interface User extends mongodb.WithId<mongodb.BSON.Document> {

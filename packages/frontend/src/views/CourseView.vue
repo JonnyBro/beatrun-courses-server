@@ -31,6 +31,7 @@ import {
 	workshopUrl,
 } from "@/lib/format";
 import { getMedal, MEDALS, medalTime } from "@/lib/medals";
+import { DEFAULTS, settingText, type SettingKey } from "@/lib/runSettings";
 import { getErrorMessage } from "@/plugins/axios";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { AxiosError } from "axios";
@@ -81,6 +82,14 @@ const removal = useMutation({
 	},
 	onError: error => toast.error(getErrorMessage(error)),
 });
+
+const rules = computed(() =>
+	(Object.keys(DEFAULTS) as SettingKey[]).flatMap(key => {
+		const value = course.data.value?.rules?.[key];
+
+		return value === undefined ? [] : [{ key, text: settingText(t, key, value) }];
+	}),
+);
 
 const isMine = (steamId: string) => me.value?.steamId === steamId;
 </script>
@@ -296,6 +305,16 @@ const isMine = (steamId: string) => me.value?.steamId === steamId;
 			/>
 		</section>
 
+		<section v-if="rules.length" class="space-y-4">
+			<SectionTitle :title="$t('course.rules.title')" :subtitle="$t('course.rules.hint')" />
+			<dl class="hud-panel grid gap-x-10 gap-y-1 px-4 py-3 sm:grid-cols-2">
+				<div v-for="rule in rules" :key="rule.key" class="flex justify-between gap-4">
+					<dt class="text-muted-foreground">{{ $t(`runSettings.names.${rule.key}`) }}</dt>
+					<dd class="text-right">{{ rule.text }}</dd>
+				</div>
+			</dl>
+		</section>
+
 		<section v-if="course.data.value.authorTime" class="space-y-4">
 			<SectionTitle :title="$t('course.medals.title')" :subtitle="$t('course.medals.hint')" />
 			<div class="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -383,6 +402,7 @@ const isMine = (steamId: string) => me.value?.steamId === steamId;
 									<RunSettings
 										:settings="record.settings"
 										:speed-limit="course.data.value.speedLimit || 325"
+										:rules="course.data.value.rules"
 									/>
 								</TableCell>
 								<TableCell

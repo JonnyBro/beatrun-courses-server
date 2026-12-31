@@ -1,6 +1,6 @@
 import { Course, CourseContent, CourseRecord } from "@/types.js";
 import { isActingAsAdmin, logAdminAction } from "@/utils/adminLog.js";
-import { isMapName, parseCourse, validateCourse } from "@/utils/courseValidation.js";
+import { getRules, isMapName, parseCourse, validateCourse } from "@/utils/courseValidation.js";
 import { getUserFromToken } from "@/utils/devices.js";
 import { generateCode, randomNum } from "@/utils/functions.js";
 import { limits } from "@/plugins/rateLimit.js";
@@ -605,6 +605,7 @@ const router = (fastify: FastifyInstance, _options: object) => {
 				checkpoints: data ? data.cps.length : null,
 				entities: data ? data.entities.length + (data.spawnables?.length ?? 0) : null,
 				speedLimit: data ? (data.speed ?? 0) : null,
+				rules: data ? getRules(data) : null,
 				players: stats?.[0]?.players ?? 0,
 				bestTime: stats?.[0]?.best ?? null,
 				averageTime: stats?.[0]?.average ?? null,

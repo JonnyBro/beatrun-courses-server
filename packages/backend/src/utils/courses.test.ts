@@ -48,6 +48,12 @@ void test("the second version of the format", () => {
 	assert.equal(withAuthorTime(43.015), undefined);
 	for (const bad of [0, -1, "43", 1e9]) assert.match(withAuthorTime(bad)!, /author time/);
 
+	const withRules = (rules: unknown) => validateCourse(content(wrap(JSON.stringify({ ...inner, rules }))));
+	assert.equal(withRules({ gravity: 300, dropkick: false, kickGlitch: 1, newerRule: "x" }), undefined);
+	for (const bad of [[], "x", { gravity: 5 }, { dropkick: 1 }, { kickGlitch: 1.5 }]) {
+		assert.match(withRules(bad)!, /course rule/);
+	}
+
 	const withCheckpoint = (cp: unknown) => validateCourse(content(wrap(JSON.stringify({ ...inner, cps: [cp] }))));
 	assert.equal(withCheckpoint({ pos: "[1000 0 0]" }), undefined);
 	assert.equal(withCheckpoint({ pos: "[1000 0 0]", ang: "{90 0 0}", tall: true }), undefined);

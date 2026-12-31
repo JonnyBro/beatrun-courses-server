@@ -1,4 +1,4 @@
-import { CourseContent } from "@/types.js";
+import { CourseContent, RunSettings } from "@/types.js";
 
 // Same limits as Beatrun_ValidateCourse in the gamemode, a course past them wouldn't load anyway
 const MAX_ELEMENTS = 4096;
@@ -105,6 +105,43 @@ const checkSpawnable = (s: Item) => {
 	if (!isOptionalBool(s.noai)) return "invalid noai flag";
 };
 
+const isBool = (v: unknown) => typeof v === "boolean";
+const isIn = (min: number, max: number) => (v: unknown) => isNumber(v) && v >= min && v <= max;
+
+// Same as BeatrunRules in the gamemode
+const RULES: Record<string, (v: unknown) => boolean> = {
+	gravity: isIn(100, 2000),
+	airAccelerate: isIn(0, 1000),
+	purist: isBool,
+	puristWallrun: isBool,
+	kickGlitch: v => v === 0 || v === 1 || v === 2,
+	overdrive: isBool,
+	rollSpeedLoss: isBool,
+	dropkick: isBool,
+	quakeJump: isBool,
+	sideStep: isBool,
+	totsugeki: isBool,
+	totsugekiSpam: isBool,
+	totsugekiHeading: isBool,
+	totsugekiDir: isBool,
+};
+
+const checkRules = (rules: unknown) => {
+	if (rules === undefined) return;
+	if (!isItem(rules)) return "Invalid course rules";
+
+	const bad = Object.keys(RULES).find(name => rules[name] !== undefined && !RULES[name](rules[name]));
+	if (bad) return `Invalid course rule: ${bad}`;
+};
+
+export const getRules = (course: CourseContent) => {
+	if (!isItem(course.rules)) return null;
+
+	const entries = Object.entries(course.rules).filter(([name]) => Object.hasOwn(RULES, name));
+
+	return entries.length ? (Object.fromEntries(entries) as RunSettings) : null;
+};
+
 const checkList = (list: unknown, name: string, max: number, check: (item: Item) => string | undefined) => {
 	if (list === undefined) return;
 	if (!Array.isArray(list)) return `${name} is not a list`;
@@ -145,13 +182,13 @@ const parseContent = (json: unknown): Omit<CourseContent, "version" | "name"> | 
 			: undefined;
 	if (!fields) return;
 
-	const { props, cps, pos, ang, entities, speed } = fields as Record<string, unknown>;
+	const { props, cps, pos, ang, entities, speed, rules } = fields as Record<string, unknown>;
 	const spawnables = (fields as Record<string, unknown>).spawnables ?? undefined;
 
 	if (!Array.isArray(props) || !Array.isArray(cps) || !Array.isArray(entities)) return;
 	if (spawnables !== undefined && !Array.isArray(spawnables)) return;
 
-	return { props, cps, pos, ang, entities, speed, spawnables };
+	return { props, cps, pos, ang, entities, speed, spawnables, rules };
 };
 
 export interface ParsedCourse {
@@ -222,6 +259,9 @@ export const validateCourse = (course: CourseContent): string | undefined => {
 	// 0 means no limit, the game clamps the rest to 325-1000. Some versions saved it as a string, tonumber() takes both
 	const isSpeed = isNumber(speed) ? speed >= 0 : typeof speed === "string" && /^\d{1,9}(\.\d+)?$/.test(speed);
 	if (speed !== undefined && speed !== null && !isSpeed) return "Invalid speed limit";
+
+	const rulesError = checkRules(course.rules);
+	if (rulesError) return rulesError;
 
 	if (course.version === 1) return;
 

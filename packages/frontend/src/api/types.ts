@@ -61,6 +61,7 @@ export type CourseDetails = Course & {
 	checkpoints: number | null;
 	entities: number | null;
 	speedLimit: number | null;
+	rules: RunSettings | null;
 	players: number;
 	bestTime: number | null;
 	averageTime: number | null;

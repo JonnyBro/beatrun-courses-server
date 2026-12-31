@@ -118,6 +118,10 @@
 			"elementsHint": "{props} props, {entities} entities",
 			"uploaded": "Uploaded"
 		},
+		"rules": {
+			"title": "Course rules",
+			"hint": "Set by the author, they replace the server's settings in the game."
+		},
 		"medals": {
 			"title": "Medals",
 			"hint": "Counted from the author's best time on the course.",
