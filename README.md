@@ -1,9 +1,9 @@
 # Beatrun Courses Database
 
-Courses database for [Beatrun](https://github.com/JonnyBro/beatrun), written in [TypeScript](https://typescriptlang.org/).\
-For the backend we are using [fastify](https://fastify.dev) and for the frontend we are using [Vue 3](https://vuejs.org/) with [shadcn-vue](https://shadcn-vue.com).
+Courses database for [Beatrun](https://github.com/JonnyBro/beatrun), written in [TypeScript](https://typescriptlang.org).\
+For the backend we are using [fastify](https://fastify.dev) and for the frontend we are using [Vue 3](https://vuejs.org) with [shadcn-vue](https://shadcn-vue.com).
 
-The original project was made by [relaxtakenotes](https://github.com/relaxtakenotes/beatrun-courses-server) in [PHP](https://www.php.net/).
+The original project was made by [relaxtakenotes](https://github.com/relaxtakenotes) in [PHP](https://www.php.net).
 
 Community version is hosted at **[courses.jbro.top](https://courses.jbro.top)**, it's also used by the gamemode by default (press F4 in-game).
 
