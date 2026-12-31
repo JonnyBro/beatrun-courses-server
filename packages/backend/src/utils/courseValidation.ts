@@ -18,6 +18,7 @@ const ENTITY_CLASSES = new Set([
 	"tt_cp",
 	"br_swingbar",
 	"br_hookpoint",
+	"br_jumppad",
 ]);
 
 const isNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
@@ -71,6 +72,7 @@ const ENTITY_FIELDS = new Map<string, Record<string, (v: unknown) => boolean>>([
 	["br_swingrope", positions],
 	["br_ladder", { LadderHeight: length }],
 	["br_balance", { BalanceLength: length }],
+	["br_jumppad", { Power: v => isNumber(v) && v >= 100 && v <= 3000 }],
 ]);
 
 const checkEntity = (e: Item) => {
