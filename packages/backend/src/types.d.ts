@@ -75,6 +75,8 @@ export interface Course extends mongodb.WithId<mongodb.BSON.Document> {
 	workshopId: string | null;
 	/** CRC32 of the course JSON as a decimal string, same as util.CRC() in GMod */
 	crc?: string;
+	/** How many times the course itself was changed, plus one. Missing until the first change */
+	revision?: number;
 }
 
 /** Game settings a run was made with, reported by the game */

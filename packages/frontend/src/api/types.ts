@@ -47,6 +47,8 @@ export type Course = {
 	runsCount: number;
 	uploadedAt: number;
 	updatedAt: number | null;
+	/** Grows when the course itself changes, a new name doesn't count */
+	revision: number;
 	author: PublicUser;
 	preview: string | null;
 	mapTitle: string | null;

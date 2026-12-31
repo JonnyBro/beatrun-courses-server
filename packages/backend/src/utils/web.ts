@@ -23,6 +23,7 @@ export interface PublicCourse {
 	runsCount: number;
 	uploadedAt: number;
 	updatedAt: number | null;
+	revision: number;
 	author: PublicUser;
 	preview: string | null;
 	mapTitle: string | null;
@@ -107,6 +108,7 @@ export const toPublicCourses = async (fastify: FastifyInstance, courses: Course[
 			runsCount: c.runsCount ?? 0,
 			uploadedAt: c.uploadedAt,
 			updatedAt: c.updatedAt ?? null,
+			revision: c.revision ?? 1,
 			author: toPublicUser(users.get(c.uploadedBy?.steamId), c.uploadedBy),
 			preview: item?.preview ?? null,
 			mapTitle: item?.title ?? null,

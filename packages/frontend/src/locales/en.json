@@ -119,6 +119,7 @@
 			"uploaded": "Uploaded"
 		},
 		"tips": {
+			"version": "Grows by one when the course itself is changed and the times are wiped. A new name doesn't count",
 			"record": "Fastest time anyone has finished this course in",
 			"average": "Average of every player's best time",
 			"players": "How many players have finished this course",
@@ -138,6 +139,7 @@
 		"deleted": "Course deleted",
 		"downloadFile": "Download file",
 		"updated": "updated {when}",
+		"version": "version {n}",
 		"update": {
 			"button": "Update",
 			"title": "Update course file",

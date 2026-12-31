@@ -127,7 +127,7 @@ const elementsCount = ({ props, entities, spawnables }: CourseContent) =>
 
 const replaceCourseData = async (
 	fastify: FastifyInstance,
-	{ code, crc: oldCrc }: Course,
+	{ code, crc: oldCrc, revision = 1 }: Course,
 	{ content, data, crc }: CourseFile,
 	map?: { mapName: string; workshopId: string | null },
 ) => {
@@ -142,7 +142,7 @@ const replaceCourseData = async (
 				data,
 				crc,
 				updatedAt: Date.now(),
-				...(!isSame && { runsCount: 0 }),
+				...(!isSame && { runsCount: 0, revision: revision + 1 }),
 				...map,
 			},
 		},

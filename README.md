@@ -15,7 +15,7 @@ Community version is hosted at **[courses.jbro.top](https://courses.jbro.top)**,
 - Leaderboards for every course and global ones for players and creators. Times are sent by the game when you finish a course.
 - Points: a course is worth 100 points for every player who finished it, up to 1000. The record holder gets all of them, everyone else gets `worth * record / their time`.
 - Player profiles with their times and courses.
-- Updating a course without changing its code, from the game or from the website. Its leaderboard gets wiped, unless only the name changed.
+- Updating a course without changing its code, from the game or from the website. Its leaderboard gets wiped and its version grows by one, unless only the name changed.
 - Admin panel for users, courses and times, and bans with a reason that the player sees on the site and in the game.
 - Steam login, 5 themes from the game and English and Russian translations.
 
@@ -118,7 +118,7 @@ Send `format: 2` in the headers of `GET /api/courses/download` to get the second
 | GET                | `/api/stats`                                                               | Totals, up to a minute old                                   |
 | GET                | `/api/courses/search?q&map&author&sort&page&limit`                         | `sort`: newest, oldest, downloads, runs, name                |
 | GET                | `/api/courses/maps`                                                        | Maps with course counts, up to a minute old                  |
-| GET                | `/api/courses/info/:code`                                                  | Course details, stats and `crc`                              |
+| GET                | `/api/courses/info/:code`                                                  | Course details, stats, `crc` and `revision`                  |
 | GET                | `/api/courses/info/:code/records?page&limit`                               | Course leaderboard                                           |
 | GET                | `/api/courses/file/:code`                                                  | Course file as the game saves it                             |
 | PUT                | `/api/courses/info/:code/file`                                             | Owner or admin, `{ data: base64 }`, see `/update` above      |

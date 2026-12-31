@@ -136,6 +136,12 @@ const isMine = (steamId: string) => me.value?.steamId === steamId;
 								</Hint>
 							</template>
 						</i18n-t>
+						|
+						<Hint :text="$t('course.tips.version')">
+							<span class="cursor-help underline decoration-dotted underline-offset-4">
+								{{ $t("course.version", { n: course.data.value.revision }) }}
+							</span>
+						</Hint>
 						<template v-if="course.data.value.updatedAt">
 							|
 							<Hint :text="formatDateTime(course.data.value.updatedAt)">
