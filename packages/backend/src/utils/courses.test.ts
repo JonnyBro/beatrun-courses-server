@@ -43,6 +43,11 @@ void test("the second version of the format", () => {
 	assert.equal(validateCourse(content(wrap(JSON.stringify(inner)))), undefined);
 	assert.match(validateCourse(content(wrap(JSON.stringify(inner), "../x")))!, /map name/);
 
+	const withAuthorTime = (authortime: unknown) =>
+		validateCourse(content(JSON.stringify({ ...JSON.parse(wrap(JSON.stringify(inner))), authortime })));
+	assert.equal(withAuthorTime(43.015), undefined);
+	for (const bad of [0, -1, "43", 1e9]) assert.match(withAuthorTime(bad)!, /author time/);
+
 	const withCheckpoint = (cp: unknown) => validateCourse(content(wrap(JSON.stringify({ ...inner, cps: [cp] }))));
 	assert.equal(withCheckpoint({ pos: "[1000 0 0]" }), undefined);
 	assert.equal(withCheckpoint({ pos: "[1000 0 0]", ang: "{90 0 0}", tall: true }), undefined);

@@ -34,6 +34,7 @@ export interface CourseContent {
 	/** Only the second version has them */
 	map?: unknown;
 	mapversion?: unknown;
+	authortime?: unknown;
 	props: object[];
 	cps: unknown[];
 	pos: unknown;
@@ -77,6 +78,8 @@ export interface Course extends mongodb.WithId<mongodb.BSON.Document> {
 	crc?: string;
 	/** How many times the course itself was changed, plus one. Missing until the first change */
 	revision?: number;
+	/** From the course file, used until the author has a record on the course */
+	authorTime?: number | null;
 }
 
 /** Game settings a run was made with, reported by the game */

@@ -6,6 +6,7 @@ const MAX_CHECKPOINTS = 512;
 const MAX_SPAWNABLES = 256;
 const MAX_COORD = 65536;
 const MAX_NAME_LENGTH = 128;
+const MAX_AUTHOR_TIME = 86400;
 
 const ENTITY_CLASSES = new Set([
 	"br_swingpipe",
@@ -178,7 +179,14 @@ export const parseCourse = (text: string): ParsedCourse | { error: string } => {
 	if (!content) return { error: NOT_A_COURSE };
 
 	return {
-		content: { ...content, version: 2, name: file.name, map: file.map, mapversion: file.mapversion },
+		content: {
+			...content,
+			version: 2,
+			name: file.name,
+			map: file.map,
+			mapversion: file.mapversion,
+			authortime: file.authortime,
+		},
 		inner: file.course,
 	};
 };
@@ -219,6 +227,11 @@ export const validateCourse = (course: CourseContent): string | undefined => {
 
 	if (!isMapName(course.map)) return "Invalid map name";
 	if (course.mapversion !== undefined && !isNumber(course.mapversion)) return "Invalid map version";
+
+	const { authortime } = course;
+	if (authortime !== undefined && !(isNumber(authortime) && authortime > 0 && authortime <= MAX_AUTHOR_TIME)) {
+		return "Invalid author time";
+	}
 };
 
 /** game.GetMap() is the .bsp file name, so anything a file name can hold except a way out of the folder */

@@ -20,6 +20,7 @@ import {
 	requireUser,
 	resetStandings,
 	sendBanned,
+	getAuthorTimes,
 	toPublicCourses,
 	toPublicUser,
 } from "@/utils/web.js";
@@ -31,7 +32,7 @@ import { brotliCompress, brotliDecompressSync, crc32 } from "zlib";
 const compress = promisify(brotliCompress);
 
 /** Older versions of the game don't send the format and get the array, undefined if the course isn't one */
-const encodeCourse = async (course: Course, version: 1 | 2) => {
+const encodeCourse = async (fastify: FastifyInstance, course: Course, version: 1 | 2) => {
 	const parsed = decodeCourseData(course);
 
 	// Too broken to know its version, the game explains what's wrong
@@ -40,12 +41,15 @@ const encodeCourse = async (course: Course, version: 1 | 2) => {
 	const { content, inner } = parsed;
 	if (version === 1) return inner.trimStart().startsWith("[") ? compressCourse(inner) : undefined;
 
+	const authorTime = (await getAuthorTimes(fastify, [course])).get(course.code);
+
 	return compressCourse(
 		JSON.stringify({
 			version: 2,
 			name: course.name,
 			map: course.mapName,
 			mapversion: content.map === course.mapName ? content.mapversion : undefined,
+			authortime: authorTime ?? undefined,
 			course: inner,
 		}),
 	);
@@ -131,6 +135,7 @@ const replaceCourseData = async (
 	{ content, data, crc }: CourseFile,
 	map?: { mapName: string; workshopId: string | null },
 ) => {
+	const authorTime = content.authortime as number | undefined;
 	const isSame = crc === oldCrc;
 
 	await fastify.getCoursesCollection()?.updateOne(
@@ -143,6 +148,7 @@ const replaceCourseData = async (
 				crc,
 				updatedAt: Date.now(),
 				...(!isSame && { runsCount: 0, revision: revision + 1 }),
+				...((!isSame || authorTime) && { authorTime: authorTime ?? null }),
 				...map,
 			},
 		},
@@ -237,6 +243,7 @@ const router = (fastify: FastifyInstance, _options: object) => {
 						downloadCount: 0,
 						data: upload.data,
 						crc: upload.crc,
+						authorTime: upload.content.authortime ?? null,
 					},
 				},
 				{
@@ -360,7 +367,7 @@ const router = (fastify: FastifyInstance, _options: object) => {
 				return reply.status(404).send({ code: reply.statusCode, message: "Course not found" });
 			}
 
-			const file = await encodeCourse(course as Course, req.headers.format === "2" ? 2 : 1);
+			const file = await encodeCourse(fastify, course as Course, req.headers.format === "2" ? 2 : 1);
 			if (!file) {
 				return reply
 					.status(400)
@@ -381,7 +388,7 @@ const router = (fastify: FastifyInstance, _options: object) => {
 
 		// In the version it was uploaded in: nobody knows which version of the game will open the file
 		const version = decodeCourseData(course)?.content.version ?? 1;
-		const file = await encodeCourse(course, version);
+		const file = await encodeCourse(fastify, course, version);
 
 		await fastify.getCoursesCollection()?.updateOne({ code }, { $inc: { downloadCount: 1 } });
 
@@ -594,7 +601,6 @@ const router = (fastify: FastifyInstance, _options: object) => {
 			code: reply.statusCode,
 			data: {
 				...publicCourse,
-				crc: course.crc,
 				props: data ? data.props.length : null,
 				checkpoints: data ? data.cps.length : null,
 				entities: data ? data.entities.length + (data.spawnables?.length ?? 0) : null,

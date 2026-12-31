@@ -12,6 +12,7 @@ Community version is hosted at **[courses.jbro.top](https://courses.jbro.top)**,
 ## Features
 
 - Website with every uploaded course: search, filters by map and author, Workshop previews and a download button for the course file.
+- Medals on courses, counted from the author's best time.
 - Leaderboards for every course and global ones for players and creators. Times are sent by the game when you finish a course.
 - Points: a course is worth 100 points for every player who finished it, up to 1000. The record holder gets all of them, everyone else gets `worth * record / their time`.
 - Player profiles with their times and courses.
@@ -107,8 +108,9 @@ Replaces the course file and keeps the code. Only for the author or an admin and
 #### Course format
 
 - The first version is a JSON array.
-- The second one is `{ "version": 2, "name": "...", "map": "...", "mapversion": 1, "course": "..." }`. `course` is a JSON string with the course itself, an old array can be there too.
+- The second one is `{ "version": 2, "name": "...", "map": "...", "mapversion": 1, "authortime": 43.015, "course": "..." }`. `course` is a JSON string with the course itself, an old array can be there too.
 - A checkpoint is a position, or `{ "pos", "ang", "tall", "ring" }` in the second version. `ang` is there only if it's tilted.
+- `authortime` is the time medals are counted from. The site replaces it with the author's record on the course if there is one.
 
 Send `format: 2` in the headers of `GET /api/courses/download` to get the second version. Old courses are converted on the way, their CRC and times stay the same. Without this header the game gets the array, or `400` if the course was made in the new format. `GET /api/courses/file/:code` gives the version the course was uploaded in.
 

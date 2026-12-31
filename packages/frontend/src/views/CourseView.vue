@@ -10,6 +10,7 @@ import SectionTitle from "@/components/common/SectionTitle.vue";
 import StatTile from "@/components/common/StatTile.vue";
 import UserLink from "@/components/common/UserLink.vue";
 import CoursePreview from "@/components/course/CoursePreview.vue";
+import MedalIcon from "@/components/course/MedalIcon.vue";
 import RunSettings from "@/components/course/RunSettings.vue";
 import UpdateCourseDialog from "@/components/course/UpdateCourseDialog.vue";
 import HudIcon from "@/components/icons/HudIcon.vue";
@@ -29,6 +30,7 @@ import {
 	formatTimePrecise,
 	workshopUrl,
 } from "@/lib/format";
+import { getMedal, MEDALS, medalTime } from "@/lib/medals";
 import { getErrorMessage } from "@/plugins/axios";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { AxiosError } from "axios";
@@ -294,6 +296,18 @@ const isMine = (steamId: string) => me.value?.steamId === steamId;
 			/>
 		</section>
 
+		<section v-if="course.data.value.authorTime" class="space-y-4">
+			<SectionTitle :title="$t('course.medals.title')" :subtitle="$t('course.medals.hint')" />
+			<div class="grid grid-cols-2 gap-3 md:grid-cols-4">
+				<StatTile v-for="medal in MEDALS" :key="medal" :label="$t(`course.medals.${medal}`)" value="">
+					<span class="flex items-center gap-2">
+						<MedalIcon :medal="medal" />
+						{{ formatTime(medalTime(medal, course.data.value.authorTime)) }}
+					</span>
+				</StatTile>
+			</div>
+		</section>
+
 		<section class="space-y-4">
 			<SectionTitle
 				:title="$t('course.leaderboard')"
@@ -352,6 +366,9 @@ const isMine = (steamId: string) => me.value?.steamId === steamId;
 								<TableCell><PositionBadge :position="record.position" star /></TableCell>
 								<TableCell data-main class="max-w-56"><UserLink :user="record.player" /></TableCell>
 								<TableCell class="text-right font-hud text-base">
+									<span class="mr-2 empty:hidden">
+										<MedalIcon :medal="getMedal(record.time, course.data.value.authorTime)" />
+									</span>
 									<Hint :text="formatTimePrecise(record.time)">
 										<span class="cursor-help">{{ formatTime(record.time) }}</span>
 									</Hint>

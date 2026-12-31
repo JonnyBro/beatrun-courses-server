@@ -24,6 +24,8 @@ export interface PublicCourse {
 	uploadedAt: number;
 	updatedAt: number | null;
 	revision: number;
+	crc: string | null;
+	authorTime: number | null;
 	author: PublicUser;
 	preview: string | null;
 	mapTitle: string | null;
@@ -89,10 +91,23 @@ export const getUsersMap = async (fastify: FastifyInstance, steamIds: string[]) 
 	return new Map((users ?? []).map(u => [u.steamId, u]));
 };
 
+export const getAuthorTimes = async (fastify: FastifyInstance, courses: Course[]) => {
+	const authors = courses
+		.filter(c => c.uploadedBy?.steamId)
+		.map(c => ({ courseCode: c.code, steamId: c.uploadedBy.steamId }));
+	const records = authors.length
+		? ((await fastify.getCollection("records")?.find({ $or: authors }).toArray()) as CourseRecord[] | undefined)
+		: [];
+	const times = new Map(records?.map(r => [r.courseCode, r.time]));
+
+	return new Map(courses.map(c => [c.code, times.get(c.code) ?? c.authorTime ?? null]));
+};
+
 export const toPublicCourses = async (fastify: FastifyInstance, courses: Course[]): Promise<PublicCourse[]> => {
-	const [users, workshop] = await Promise.all([
+	const [users, workshop, authorTimes] = await Promise.all([
 		getUsersMap(fastify, courses.map(c => c.uploadedBy?.steamId).filter(Boolean)),
 		getWorkshopItems(courses.map(c => c.workshopId)),
+		getAuthorTimes(fastify, courses),
 	]);
 
 	return courses.map(c => {
@@ -109,6 +124,8 @@ export const toPublicCourses = async (fastify: FastifyInstance, courses: Course[
 			uploadedAt: c.uploadedAt,
 			updatedAt: c.updatedAt ?? null,
 			revision: c.revision ?? 1,
+			crc: c.crc ?? null,
+			authorTime: authorTimes.get(c.code) ?? null,
 			author: toPublicUser(users.get(c.uploadedBy?.steamId), c.uploadedBy),
 			preview: item?.preview ?? null,
 			mapTitle: item?.title ?? null,

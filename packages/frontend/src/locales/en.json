@@ -118,6 +118,14 @@
 			"elementsHint": "{props} props, {entities} entities",
 			"uploaded": "Uploaded"
 		},
+		"medals": {
+			"title": "Medals",
+			"hint": "Counted from the author's best time on the course.",
+			"author": "Author's time",
+			"gold": "Gold",
+			"silver": "Silver",
+			"bronze": "Bronze"
+		},
 		"tips": {
 			"version": "Grows by one when the course itself is changed and the times are wiped. A new name doesn't count",
 			"record": "Fastest time anyone has finished this course in",
