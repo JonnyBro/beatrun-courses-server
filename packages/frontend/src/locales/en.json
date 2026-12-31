@@ -147,7 +147,7 @@
 			"lostRuns": "The runs counter ({n}) is reset to zero",
 			"lostTimes": "Record and average time are gone until people play again",
 			"lostPoints": "Players lose the leaderboard points they had from this course",
-			"kept": "Kept: code, author, upload date and downloads. The name and speed limit come from the new file.",
+			"kept": "Kept: code, author, upload date and downloads. The name and speed limit come from the new file. If the course itself is the same and only its name or format changed, the times stay too.",
 			"file": "Course file",
 			"fileHint": "The file the game saved in garrysmod/data/beatrun/courses/<map>/",
 			"confirm": "I understand that every time on this course will be deleted and can't be restored",

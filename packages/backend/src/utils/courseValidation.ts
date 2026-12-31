@@ -1,3 +1,5 @@
+import { CourseContent } from "@/types.js";
+
 // Same limits as Beatrun_ValidateCourse in the gamemode, a course past them wouldn't load anyway
 const MAX_ELEMENTS = 4096;
 const MAX_CHECKPOINTS = 512;
@@ -102,13 +104,76 @@ const checkList = (list: unknown, name: string, max: number, check: (item: Item)
 	}
 };
 
+const NOT_A_COURSE = "Not a course file";
+
+const parseJson = (text: string): unknown => {
+	try {
+		return JSON.parse(text);
+	} catch {
+		return;
+	}
+};
+
+const parseContent = (json: unknown): Omit<CourseContent, "version" | "name"> | undefined => {
+	const fields = Array.isArray(json)
+		? json.length >= 6 && json.length <= 8
+			? {
+					props: json[0],
+					cps: json[1],
+					pos: json[2],
+					ang: json[3],
+					entities: json[5],
+					speed: json[6],
+					spawnables: json[7],
+				}
+			: undefined
+		: isItem(json)
+			? json
+			: undefined;
+	if (!fields) return;
+
+	const { props, cps, pos, ang, entities, speed } = fields as Record<string, unknown>;
+	const spawnables = (fields as Record<string, unknown>).spawnables ?? undefined;
+
+	if (!Array.isArray(props) || !Array.isArray(cps) || !Array.isArray(entities)) return;
+	if (spawnables !== undefined && !Array.isArray(spawnables)) return;
+
+	return { props, cps, pos, ang, entities, speed, spawnables };
+};
+
+export interface ParsedCourse {
+	content: CourseContent;
+	/** The part the game takes the CRC of: the whole file in the first version, the course string in the second */
+	inner: string;
+}
+
+/** Both versions of the format, same as Beatrun_DecodeCourse in the gamemode. Checks only the shape */
+export const parseCourse = (text: string): ParsedCourse | { error: string } => {
+	const file = parseJson(text);
+
+	if (!isItem(file)) {
+		const content = parseContent(file);
+		if (!content) return { error: NOT_A_COURSE };
+
+		return { content: { ...content, version: 1, name: (file as unknown[])[4] }, inner: text };
+	}
+
+	if (file.version === undefined) return { error: NOT_A_COURSE };
+	if (file.version !== 2) return { error: "The course was made in a newer version of Beatrun" };
+	if (typeof file.course !== "string") return { error: NOT_A_COURSE };
+
+	const content = parseContent(parseJson(file.course));
+	if (!content) return { error: NOT_A_COURSE };
+
+	return {
+		content: { ...content, version: 2, name: file.name, map: file.map, mapversion: file.mapversion },
+		inner: file.course,
+	};
+};
+
 /** undefined when the course is fine, otherwise the reason it isn't */
-export const validateCourse = (json: unknown): string | undefined => {
-	if (!Array.isArray(json) || json.length < 6 || json.length > 8) return "Not a course file";
-
-	const [props, checkpoints, start, angle, name, entities, speed, spawnables] = json as unknown[];
-
-	if (!Array.isArray(props) || !Array.isArray(checkpoints) || !Array.isArray(entities)) return "Not a course file";
+export const validateCourse = (course: CourseContent): string | undefined => {
+	const { props, cps: checkpoints, pos: start, ang: angle, name, entities, speed, spawnables } = course;
 
 	const error =
 		checkList(props, "props", MAX_ELEMENTS, checkProp) ??
@@ -116,7 +181,7 @@ export const validateCourse = (json: unknown): string | undefined => {
 		checkList(spawnables, "spawnables", MAX_SPAWNABLES, checkSpawnable);
 	if (error) return error;
 
-	const total = props.length + entities.length + (Array.isArray(spawnables) ? spawnables.length : 0);
+	const total = props.length + entities.length + (spawnables?.length ?? 0);
 	if (total > MAX_ELEMENTS) return `Too many elements (${total}, max ${MAX_ELEMENTS})`;
 
 	if (!checkpoints.length) return "The course has no checkpoints";
@@ -137,6 +202,11 @@ export const validateCourse = (json: unknown): string | undefined => {
 	// 0 means no limit, the game clamps the rest to 325-1000. Some versions saved it as a string, tonumber() takes both
 	const isSpeed = isNumber(speed) ? speed >= 0 : typeof speed === "string" && /^\d{1,9}(\.\d+)?$/.test(speed);
 	if (speed !== undefined && speed !== null && !isSpeed) return "Invalid speed limit";
+
+	if (course.version === 1) return;
+
+	if (!isMapName(course.map)) return "Invalid map name";
+	if (course.mapversion !== undefined && !isNumber(course.mapversion)) return "Invalid map version";
 };
 
 /** game.GetMap() is the .bsp file name, so anything a file name can hold except a way out of the folder */

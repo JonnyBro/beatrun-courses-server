@@ -1,6 +1,6 @@
-import { Course, CourseData, CourseRecord } from "@/types.js";
+import { Course, CourseContent, CourseRecord } from "@/types.js";
 import { isActingAsAdmin, logAdminAction } from "@/utils/adminLog.js";
-import { isMapName, validateCourse } from "@/utils/courseValidation.js";
+import { isMapName, parseCourse, validateCourse } from "@/utils/courseValidation.js";
 import { getUserFromToken } from "@/utils/devices.js";
 import { generateCode, randomNum } from "@/utils/functions.js";
 import { limits } from "@/plugins/rateLimit.js";
@@ -30,26 +30,29 @@ import { brotliCompress, brotliDecompressSync, crc32 } from "zlib";
 
 const compress = promisify(brotliCompress);
 
-/** Course data the way the game stores it: LZMA compressed JSON (same bytes as a saved course file) */
-const encodeCourseForGame = (course: Course) =>
-	compressCourse(Buffer.from(brotliDecompressSync(course.data!.buffer)).toString("utf-8"));
+/** Older versions of the game don't send the format and get the array, undefined if the course isn't one */
+const encodeCourse = async (course: Course, version: 1 | 2) => {
+	const parsed = decodeCourseData(course);
+
+	// Too broken to know its version, the game explains what's wrong
+	if (!parsed) return compressCourse(brotliDecompressSync(course.data!.buffer).toString("utf-8"));
+
+	const { content, inner } = parsed;
+	if (version === 1) return inner.trimStart().startsWith("[") ? compressCourse(inner) : undefined;
+
+	return compressCourse(
+		JSON.stringify({
+			version: 2,
+			name: course.name,
+			map: course.mapName,
+			mapversion: content.map === course.mapName ? content.mapversion : undefined,
+			course: inner,
+		}),
+	);
+};
 
 // Base64 of an uncompressed course of the biggest allowed size
 const COURSE_BODY_LIMIT = Math.ceil((MAX_COURSE_SIZE * 4) / 3) + 1024;
-
-const parseCourse = (courseString: string) => {
-	let json: unknown;
-
-	try {
-		json = JSON.parse(courseString);
-	} catch {
-		return { error: "Course file is invalid" };
-	}
-
-	const error = validateCourse(json);
-
-	return error ? { error } : { json: json as CourseData };
-};
 
 const checkMapHeaders = (mapName: unknown, workshopId: unknown) => {
 	if (!isMapName(mapName)) return "Invalid map name";
@@ -57,7 +60,7 @@ const checkMapHeaders = (mapName: unknown, workshopId: unknown) => {
 };
 
 interface CourseFile {
-	json: CourseData;
+	content: CourseContent;
 	data: mongodb.Binary;
 	crc: string;
 }
@@ -65,11 +68,11 @@ interface CourseFile {
 type UploadedCourse = CourseFile | { status: number; message: string };
 
 /** The game sends LZMA, the website also takes the plain JSON from a course file */
-const readUploadedCourse = async (data: string): Promise<UploadedCourse> => {
+const readUploadedCourse = async (data: string, mapName: string): Promise<UploadedCourse> => {
 	const raw = Buffer.from(data, "base64");
 	let courseString: string | undefined;
 
-	if (raw.toString("utf-8", 0, 16).trimStart().startsWith("[")) {
+	if (/^[[{]/.test(raw.toString("utf-8", 0, 16).trimStart())) {
 		courseString = raw.toString("utf-8");
 	} else {
 		try {
@@ -84,12 +87,17 @@ const readUploadedCourse = async (data: string): Promise<UploadedCourse> => {
 	if (!courseString) return { status: 400, message: "Course file is invalid" };
 
 	const parsed = parseCourse(courseString);
-	if (parsed.error !== undefined) return { status: 400, message: parsed.error };
+	const error = "error" in parsed ? parsed.error : validateCourse(parsed.content);
+	if ("error" in parsed || error) return { status: 400, message: error! };
 
-	const buffer = Buffer.from(courseString, "utf-8");
+	const { content, inner } = parsed;
+
+	if (content.version > 1 && content.map !== mapName) {
+		return { status: 400, message: `This course is made for ${content.map as string}, not for ${mapName}` };
+	}
 
 	// Compressed here so nothing slow sits between the duplicate check and the save
-	return { json: parsed.json, data: new mongodb.Binary(await compress(buffer)), crc: String(crc32(buffer)) };
+	return { content, data: new mongodb.Binary(await compress(courseString)), crc: String(crc32(inner)) };
 };
 
 /** Another course with exactly the same content, the same file uploaded again gets the old code instead */
@@ -114,28 +122,33 @@ const sendDuplicate = (reply: FastifyReply, code: string) =>
 		data: { duplicate: code },
 	});
 
-const elementsCount = (json: CourseData) => json[0].length + json[5].length + (json[7]?.length ?? 0);
+const elementsCount = ({ props, entities, spawnables }: CourseContent) =>
+	props.length + entities.length + (spawnables?.length ?? 0);
 
 const replaceCourseData = async (
 	fastify: FastifyInstance,
-	code: string,
-	{ json, data, crc }: CourseFile,
+	{ code, crc: oldCrc }: Course,
+	{ content, data, crc }: CourseFile,
 	map?: { mapName: string; workshopId: string | null },
 ) => {
+	const isSame = crc === oldCrc;
+
 	await fastify.getCoursesCollection()?.updateOne(
 		{ code },
 		{
 			$set: {
-				name: json[4],
-				elementsCount: elementsCount(json),
+				name: content.name as string,
+				elementsCount: elementsCount(content),
 				data,
 				crc,
 				updatedAt: Date.now(),
-				runsCount: 0,
+				...(!isSame && { runsCount: 0 }),
 				...map,
 			},
 		},
 	);
+
+	if (isSame) return 0;
 
 	const removed = await fastify.getCollection("records")?.deleteMany({ courseCode: code });
 	await fastify.getCollection("pendingRecords")?.deleteMany({ courseCode: code });
@@ -193,7 +206,7 @@ const router = (fastify: FastifyInstance, _options: object) => {
 			const headersError = checkMapHeaders(mapName, workshopId);
 			if (headersError) return reply.status(400).send({ code: 400, message: headersError });
 
-			const upload = await readUploadedCourse((req.body as { data: string }).data);
+			const upload = await readUploadedCourse((req.body as { data: string }).data, mapName);
 			if ("message" in upload) {
 				return reply.status(upload.status).send({ code: upload.status, message: upload.message });
 			}
@@ -212,8 +225,8 @@ const router = (fastify: FastifyInstance, _options: object) => {
 				{
 					$set: {
 						code,
-						name: upload.json[4],
-						elementsCount: elementsCount(upload.json),
+						name: upload.content.name as string,
+						elementsCount: elementsCount(upload.content),
 						uploadedBy: {
 							steamId: user.steamId,
 							username: user.username,
@@ -294,7 +307,7 @@ const router = (fastify: FastifyInstance, _options: object) => {
 					.send({ code: reply.statusCode, message: `Course ${code} is made for ${course.mapName}` });
 			}
 
-			const upload = await readUploadedCourse((req.body as { data: string }).data);
+			const upload = await readUploadedCourse((req.body as { data: string }).data, mapName);
 			if ("message" in upload) {
 				return reply.status(upload.status).send({ code: upload.status, message: upload.message });
 			}
@@ -303,7 +316,7 @@ const router = (fastify: FastifyInstance, _options: object) => {
 			if (same) return sendDuplicate(reply, same.code);
 
 			const workshopId = (req.headers.workshopid as string | undefined) || course.workshopId;
-			const removed = await replaceCourseData(fastify, code, upload, { mapName, workshopId });
+			const removed = await replaceCourseData(fastify, course, upload, { mapName, workshopId });
 
 			if (isActingAsAdmin(user, course)) {
 				await logAdminAction(fastify, user, "course.replace", code, {
@@ -330,6 +343,7 @@ const router = (fastify: FastifyInstance, _options: object) => {
 					required: ["code"],
 					properties: {
 						code: { type: "string" },
+						format: { type: "string" },
 					},
 				},
 			},
@@ -346,17 +360,16 @@ const router = (fastify: FastifyInstance, _options: object) => {
 				return reply.status(404).send({ code: reply.statusCode, message: "Course not found" });
 			}
 
-			const base64lzma = (await encodeCourseForGame(course as Course)).toString("base64");
-
-			if (!base64lzma) {
+			const file = await encodeCourse(course as Course, req.headers.format === "2" ? 2 : 1);
+			if (!file) {
 				return reply
-					.status(500)
-					.send({ code: reply.statusCode, message: "Internal server error. Report to administrator" });
+					.status(400)
+					.send({ code: reply.statusCode, message: "Update Beatrun, this course needs a newer version" });
 			}
 
 			await courses?.updateOne({ code }, { $inc: { downloadCount: 1 } });
 
-			reply.status(200).send(base64lzma);
+			reply.status(200).send(file.toString("base64"));
 		},
 	);
 
@@ -366,7 +379,9 @@ const router = (fastify: FastifyInstance, _options: object) => {
 		const course = await fastify.getCourse(code);
 		if (!course?.data) return reply.status(404).send({ code: reply.statusCode, message: "Course not found" });
 
-		const file = await encodeCourseForGame(course);
+		// In the version it was uploaded in: nobody knows which version of the game will open the file
+		const version = decodeCourseData(course)?.content.version ?? 1;
+		const file = await encodeCourse(course, version);
 
 		await fastify.getCoursesCollection()?.updateOne({ code }, { $inc: { downloadCount: 1 } });
 
@@ -455,7 +470,7 @@ const router = (fastify: FastifyInstance, _options: object) => {
 				return reply.status(400).send({ code: reply.statusCode, message: "Invalid run settings" });
 			}
 
-			const check = checkRun(decodeCourseData(course), time, splits);
+			const check = checkRun(decodeCourseData(course)?.content, time, splits);
 
 			if (!check.ok && "reject" in check) {
 				return reply.status(400).send({ code: reply.statusCode, message: check.reject });
@@ -556,7 +571,7 @@ const router = (fastify: FastifyInstance, _options: object) => {
 		if (!course) return reply.status(404).send({ code: reply.statusCode, message: "Course not found" });
 
 		const [publicCourse] = await toPublicCourses(fastify, [course]);
-		const data = decodeCourseData(course);
+		const data = decodeCourseData(course)?.content;
 
 		const stats = await fastify
 			.getCollection("records")
@@ -579,10 +594,10 @@ const router = (fastify: FastifyInstance, _options: object) => {
 			code: reply.statusCode,
 			data: {
 				...publicCourse,
-				props: data ? data[0].length : null,
-				checkpoints: data ? data[1].length : null,
-				entities: data ? data[5].length + (data[7]?.length ?? 0) : null,
-				speedLimit: data ? (data[6] ?? 0) : null,
+				props: data ? data.props.length : null,
+				checkpoints: data ? data.cps.length : null,
+				entities: data ? data.entities.length + (data.spawnables?.length ?? 0) : null,
+				speedLimit: data ? (data.speed ?? 0) : null,
 				players: stats?.[0]?.players ?? 0,
 				bestTime: stats?.[0]?.best ?? null,
 				averageTime: stats?.[0]?.average ?? null,
@@ -677,7 +692,7 @@ const router = (fastify: FastifyInstance, _options: object) => {
 				return reply.status(403).send({ code: reply.statusCode, message: "Forbidden" });
 			}
 
-			const upload = await readUploadedCourse((req.body as { data: string }).data);
+			const upload = await readUploadedCourse((req.body as { data: string }).data, course.mapName);
 			if ("message" in upload) {
 				return reply.status(upload.status).send({ code: upload.status, message: upload.message });
 			}
@@ -685,7 +700,7 @@ const router = (fastify: FastifyInstance, _options: object) => {
 			const same = await findSameCourse(fastify, upload.crc, code);
 			if (same) return sendDuplicate(reply, same.code);
 
-			const removed = await replaceCourseData(fastify, code, upload);
+			const removed = await replaceCourseData(fastify, course, upload);
 
 			if (isActingAsAdmin(user, course)) {
 				await logAdminAction(fastify, user, "course.replace", code, {

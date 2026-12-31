@@ -1,4 +1,4 @@
-import { CourseData, CourseRecord, RunSettings } from "@/types.js";
+import { CourseContent, CourseRecord, RunSettings } from "@/types.js";
 import { parseVector } from "@/utils/courseValidation.js";
 import { getBannedSteamIds } from "@/utils/web.js";
 import { FastifyInstance } from "fastify";
@@ -83,21 +83,21 @@ export const parseSettings = (raw: unknown) => {
  * runs faster than the engine allows are only flagged: teleports on the map or a raised sv_maxvelocity
  * make those possible, so an admin has to look at them
  */
-export const checkRun = (data: CourseData | undefined, time: number, splits: number[]): RunCheck => {
+export const checkRun = (data: CourseContent | undefined, time: number, splits: number[]): RunCheck => {
 	const total = splits.reduce((sum, s) => sum + s, 0);
 	if (Math.abs(total - time) > TOTAL_TOLERANCE) return { ok: false, reject: "Splits don't add up to the time" };
 
 	if (!data) return { ok: true };
 
-	const checkpoints = (data[1] ?? []).map(parseVector);
+	const checkpoints = data.cps.map(parseVector);
 	if (splits.length !== checkpoints.length) return { ok: false, reject: "Wrong number of checkpoint splits" };
 
-	const start = parseVector(data[2]);
+	const start = parseVector(data.pos);
 	if (!start || checkpoints.some(cp => !cp)) return { ok: true };
 
 	const points = checkpoints as number[][];
 
-	const hasVehicles = (data[7] ?? []).some(s => {
+	const hasVehicles = (data.spawnables ?? []).some(s => {
 		const id = (s as { id?: unknown }).id;
 
 		return typeof id === "string" && id.startsWith("vehicle:");

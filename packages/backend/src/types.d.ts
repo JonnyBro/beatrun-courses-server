@@ -25,7 +25,23 @@ Course file structure (from 0 to 6):
 	Entities,
 	Restrict player's speed (0 is default, 325) | undefined,
 */
+/** The first version of the format */
 export type CourseData = [Array<object>, Array<object>, string, number, string, Array<object>, number?, Array<object>?];
+
+export interface CourseContent {
+	version: 1 | 2;
+	name: unknown;
+	/** Only the second version has them */
+	map?: unknown;
+	mapversion?: unknown;
+	props: object[];
+	cps: unknown[];
+	pos: unknown;
+	ang: unknown;
+	entities: object[];
+	speed?: unknown;
+	spawnables?: object[];
+}
 
 export interface User extends mongodb.WithId<mongodb.BSON.Document> {
 	steamId: string;

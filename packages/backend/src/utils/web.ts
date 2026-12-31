@@ -1,5 +1,6 @@
 import { getWorkshopItems } from "@/modules/workshop.js";
-import { Course, CourseData, CourseRecord, User } from "@/types.js";
+import { Course, CourseRecord, User } from "@/types.js";
+import { parseCourse } from "@/utils/courseValidation.js";
 import { FastifyInstance, FastifyReply, FastifyRequest, preHandlerHookHandler } from "fastify";
 import { brotliDecompressSync } from "zlib";
 
@@ -119,8 +120,9 @@ export const decodeCourseData = (course: Course) => {
 	if (!course.data) return;
 
 	try {
-		const json = Buffer.from(brotliDecompressSync(course.data.buffer)).toString("utf-8");
-		return JSON.parse(json) as CourseData;
+		const parsed = parseCourse(Buffer.from(brotliDecompressSync(course.data.buffer)).toString("utf-8"));
+
+		return "error" in parsed ? undefined : parsed;
 	} catch {
 		return;
 	}

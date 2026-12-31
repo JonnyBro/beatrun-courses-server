@@ -1,6 +1,6 @@
 // pnpm --filter ./packages/backend check-courses
 import config from "@/config.js";
-import { validateCourse } from "@/utils/courseValidation.js";
+import { parseCourse, validateCourse } from "@/utils/courseValidation.js";
 import { mongodb } from "@fastify/mongodb";
 import { brotliDecompressSync } from "zlib";
 
@@ -19,7 +19,9 @@ for await (const course of courses.find({}, { projection: { code: 1, data: 1 } }
 	try {
 		const json = brotliDecompressSync((course.data as mongodb.Binary).buffer);
 		sizes.push({ code: course.code as string, size: json.length });
-		error = validateCourse(JSON.parse(json.toString("utf-8")));
+
+		const parsed = parseCourse(json.toString("utf-8"));
+		error = "error" in parsed ? parsed.error : validateCourse(parsed.content);
 	} catch (e) {
 		error = `can't be read: ${(e as Error).message}`;
 	}
