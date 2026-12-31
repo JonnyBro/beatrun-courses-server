@@ -594,6 +594,7 @@ const router = (fastify: FastifyInstance, _options: object) => {
 			code: reply.statusCode,
 			data: {
 				...publicCourse,
+				crc: course.crc,
 				props: data ? data.props.length : null,
 				checkpoints: data ? data.cps.length : null,
 				entities: data ? data.entities.length + (data.spawnables?.length ?? 0) : null,

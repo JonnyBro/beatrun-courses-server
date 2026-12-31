@@ -118,7 +118,7 @@ Send `format: 2` in the headers of `GET /api/courses/download` to get the second
 | GET                | `/api/stats`                                                               | Totals, up to a minute old                                   |
 | GET                | `/api/courses/search?q&map&author&sort&page&limit`                         | `sort`: newest, oldest, downloads, runs, name                |
 | GET                | `/api/courses/maps`                                                        | Maps with course counts, up to a minute old                  |
-| GET                | `/api/courses/info/:code`                                                  | Course details and stats                                     |
+| GET                | `/api/courses/info/:code`                                                  | Course details, stats and `crc`                              |
 | GET                | `/api/courses/info/:code/records?page&limit`                               | Course leaderboard                                           |
 | GET                | `/api/courses/file/:code`                                                  | Course file as the game saves it                             |
 | PUT                | `/api/courses/info/:code/file`                                             | Owner or admin, `{ data: base64 }`, see `/update` above      |
