@@ -83,6 +83,16 @@ const checkEntity = (e: Item) => {
 	}
 };
 
+export const parseCheckpoint = (cp: unknown) => {
+	if (!isItem(cp)) return { pos: parseVector(cp), tilted: false, tall: true };
+
+	return { pos: parseVector(cp.pos), tilted: cp.ang !== undefined, tall: cp.tall === true };
+};
+
+const isCheckpoint = (cp: unknown) =>
+	isPoint(parseCheckpoint(cp).pos) &&
+	(!isItem(cp) || ((cp.ang === undefined || isAng(cp.ang)) && isOptionalBool(cp.tall) && isOptionalBool(cp.ring)));
+
 const checkSpawnable = (s: Item) => {
 	if (!isSpawnableId(s.id)) return "invalid id";
 	if (!isPos(s.pos) || !isAng(s.ang)) return "invalid position or angle";
@@ -189,8 +199,8 @@ export const validateCourse = (course: CourseContent): string | undefined => {
 		return `Too many checkpoints (${checkpoints.length}, max ${MAX_CHECKPOINTS})`;
 	}
 
-	const badCheckpoint = checkpoints.findIndex(cp => !isPos(cp));
-	if (badCheckpoint !== -1) return `Checkpoint #${badCheckpoint + 1} has an invalid position`;
+	const badCheckpoint = checkpoints.findIndex(cp => !isCheckpoint(cp));
+	if (badCheckpoint !== -1) return `Checkpoint #${badCheckpoint + 1} is invalid`;
 
 	if (!isPos(start)) return "Invalid start position";
 	if (!isNumber(angle)) return "Invalid start angle";

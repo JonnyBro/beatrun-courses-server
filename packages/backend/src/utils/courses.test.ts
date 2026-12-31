@@ -42,6 +42,14 @@ void test("the second version of the format", () => {
 
 	assert.equal(validateCourse(content(wrap(JSON.stringify(inner)))), undefined);
 	assert.match(validateCourse(content(wrap(JSON.stringify(inner), "../x")))!, /map name/);
+
+	const withCheckpoint = (cp: unknown) => validateCourse(content(wrap(JSON.stringify({ ...inner, cps: [cp] }))));
+	assert.equal(withCheckpoint({ pos: "[1000 0 0]" }), undefined);
+	assert.equal(withCheckpoint({ pos: "[1000 0 0]", ang: "{90 0 0}", tall: true }), undefined);
+	for (const bad of [{}, { pos: "[1000 0 0]", ang: "up" }, { pos: "[1000 0 0]", tall: 1 }]) {
+		assert.match(withCheckpoint(bad)!, /Checkpoint #1/);
+	}
+
 	for (const bad of [wrap(course(), "gm_construct", 3), wrap("{}"), wrap("oops"), "{}", "1", "null"]) {
 		assert.ok("error" in parseCourse(bad), bad);
 	}
@@ -57,6 +65,9 @@ void test("checkRun", () => {
 	assert.ok("reject" in checkRun(content(course()), 3, [1, 1]), "splits don't add up");
 	assert.ok("reject" in checkRun(content(course()), 2, [2]), "wrong number of splits");
 	assert.ok("flag" in checkRun(content(course()), 2, [1.99, 0.01]), "faster than the engine allows");
+
+	const tilted = { ...content(course()), cps: ["[1000 0 0]", { pos: "[2000 0 0]", ang: "{90 0 0}", tall: true }] };
+	assert.deepEqual(checkRun(tilted, 2, [1.99, 0.01]), { ok: true }, "a tall column on a wall reaches far");
 });
 
 void test("recordPoints", () => {

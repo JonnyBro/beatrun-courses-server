@@ -1,14 +1,17 @@
 import { CourseContent, CourseRecord, RunSettings } from "@/types.js";
-import { parseVector } from "@/utils/courseValidation.js";
+import { parseCheckpoint, parseVector } from "@/utils/courseValidation.js";
 import { getBannedSteamIds } from "@/utils/web.js";
 import { FastifyInstance } from "fastify";
 
 // sv_maxvelocity clamps every axis on its own, so horizontally a player can go sqrt(2) times faster than it
 const MAX_HORIZONTAL_SPEED = 3500 * Math.SQRT2;
-// tt_cp is a 150x150 box going 10000 units up, the run counts it as soon as the player's box touches it,
+// tt_cp is a 150x150 box going 150 or 10000 units up, the run counts it as soon as the player's box touches it,
 // so a checkpoint can be reached from this far away from its center (corner to corner)
 const PLAYER_REACH = (75 + 16) * Math.SQRT2;
 const VEHICLE_REACH = (75 + 300) * Math.SQRT2;
+// A tilted one also reaches sideways, the corner of a low one is about 80 units further
+const TILTED_REACH = 100;
+const TALL_TILTED_REACH = 10_100;
 // CurTime() moves in ticks and the hit is networked, so every split can be off by a bit
 const SPLIT_TOLERANCE = 0.1;
 const TOTAL_TOLERANCE = 0.05;
@@ -89,25 +92,30 @@ export const checkRun = (data: CourseContent | undefined, time: number, splits: 
 
 	if (!data) return { ok: true };
 
-	const checkpoints = data.cps.map(parseVector);
+	const checkpoints = data.cps.map(parseCheckpoint);
 	if (splits.length !== checkpoints.length) return { ok: false, reject: "Wrong number of checkpoint splits" };
 
 	const start = parseVector(data.pos);
-	if (!start || checkpoints.some(cp => !cp)) return { ok: true };
+	if (!start || checkpoints.some(cp => !cp.pos)) return { ok: true };
 
-	const points = checkpoints as number[][];
+	const points = checkpoints.map(cp => cp.pos!);
 
 	const hasVehicles = (data.spawnables ?? []).some(s => {
 		const id = (s as { id?: unknown }).id;
 
 		return typeof id === "string" && id.startsWith("vehicle:");
 	});
-	const reach = hasVehicles ? VEHICLE_REACH : PLAYER_REACH;
+	const baseReach = hasVehicles ? VEHICLE_REACH : PLAYER_REACH;
+	const reach = checkpoints.map(cp => {
+		if (!cp.tilted) return baseReach;
+
+		return baseReach + (cp.tall ? TALL_TILTED_REACH : TILTED_REACH);
+	});
 
 	for (let i = 0; i < splits.length; i++) {
 		const from = i === 0 ? start : points[i - 1];
 		const to = points[i];
-		const distance = Math.hypot(to[0] - from[0], to[1] - from[1]) - (i === 0 ? reach : reach * 2);
+		const distance = Math.hypot(to[0] - from[0], to[1] - from[1]) - reach[i] - (i === 0 ? 0 : reach[i - 1]);
 		const minimum = Math.max(0, distance) / MAX_HORIZONTAL_SPEED - SPLIT_TOLERANCE;
 
 		if (splits[i] < minimum) {
