@@ -305,6 +305,24 @@ const isMine = (steamId: string) => me.value?.steamId === steamId;
 			/>
 		</section>
 
+		<section v-if="course.data.value.addons.length" class="space-y-4">
+			<SectionTitle :title="$t('course.addons.title')" :subtitle="$t('course.addons.hint')" />
+			<div class="flex flex-wrap gap-2">
+				<Button
+					v-for="addon in course.data.value.addons"
+					:key="addon.id"
+					as="a"
+					:href="workshopUrl(addon.id)"
+					target="_blank"
+					rel="noopener"
+					variant="outline"
+				>
+					<ExternalLink />
+					{{ addon.title ?? addon.id }}
+				</Button>
+			</div>
+		</section>
+
 		<section v-if="rules.length" class="space-y-4">
 			<SectionTitle :title="$t('course.rules.title')" :subtitle="$t('course.rules.hint')" />
 			<dl class="hud-panel grid gap-x-10 gap-y-1 px-4 py-3 sm:grid-cols-2">

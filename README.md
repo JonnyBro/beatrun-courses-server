@@ -108,9 +108,10 @@ Replaces the course file and keeps the code. Only for the author or an admin and
 #### Course format
 
 - The first version is a JSON array.
-- The second one is `{ "version": 2, "name": "...", "map": "...", "mapversion": 1, "authortime": 43.015, "course": "..." }`. `course` is a JSON string with the course itself, an old array can be there too.
+- The second one is `{ "version": 2, "name": "...", "map": "...", "mapversion": 1, "authortime": 43.015, "addons": ["104691717"], "course": "..." }`. `course` is a JSON string with the course itself, an old array can be there too.
 - A checkpoint is a position, or `{ "pos", "ang", "tall", "ring" }` in the second version. `ang` is there only if it's tilted.
 - `rules` inside of `course` are the author's rules with the same names as in `settings` of a run, without `speedLimit` and `quickturnGround`. A setting that is the same as the rule isn't shown as changed.
+- `addons` are the Workshop ids of the addons the course needs, up to 50, without the map.
 - `authortime` is the time medals are counted from. The site replaces it with the author's record on the course if there is one.
 
 Send `format: 2` in the headers of `GET /api/courses/download` to get the second version. Old courses are converted on the way, their CRC and times stay the same. Without this header the game gets the array, or `400` if the course was made in the new format. `GET /api/courses/file/:code` gives the version the course was uploaded in.

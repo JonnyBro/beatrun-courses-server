@@ -7,6 +7,7 @@ const MAX_SPAWNABLES = 256;
 const MAX_COORD = 65536;
 const MAX_NAME_LENGTH = 128;
 const MAX_AUTHOR_TIME = 86400;
+const MAX_ADDONS = 50;
 
 const ENTITY_CLASSES = new Set([
 	"br_swingpipe",
@@ -41,6 +42,7 @@ const parseAngle = (value: unknown) => parseTriple(value, "{", "}");
 
 const isPos = (v: unknown) => isPoint(parseVector(v));
 const isAng = (v: unknown) => isPoint(parseAngle(v));
+const isAddonId = (v: unknown) => typeof v === "string" && /^\d{1,20}$/.test(v);
 const isOptionalBool = (v: unknown) => v === undefined || typeof v === "boolean";
 
 // Models and spawnables depend on what the game server has installed, so only their shape can be checked here
@@ -223,6 +225,7 @@ export const parseCourse = (text: string): ParsedCourse | { error: string } => {
 			map: file.map,
 			mapversion: file.mapversion,
 			authortime: file.authortime,
+			addons: file.addons,
 		},
 		inner: file.course,
 	};
@@ -272,6 +275,10 @@ export const validateCourse = (course: CourseContent): string | undefined => {
 	if (authortime !== undefined && !(isNumber(authortime) && authortime > 0 && authortime <= MAX_AUTHOR_TIME)) {
 		return "Invalid author time";
 	}
+
+	const { addons } = course;
+	if (addons === undefined) return;
+	if (!Array.isArray(addons) || addons.length > MAX_ADDONS || !addons.every(isAddonId)) return "Invalid addons list";
 };
 
 /** game.GetMap() is the .bsp file name, so anything a file name can hold except a way out of the folder */

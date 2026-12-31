@@ -62,6 +62,8 @@ export type CourseDetails = Course & {
 	entities: number | null;
 	speedLimit: number | null;
 	rules: RunSettings | null;
+	/** Workshop addons without the map */
+	addons: { id: string; title: string | null }[];
 	players: number;
 	bestTime: number | null;
 	averageTime: number | null;

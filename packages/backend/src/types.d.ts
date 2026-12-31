@@ -35,6 +35,7 @@ export interface CourseContent {
 	map?: unknown;
 	mapversion?: unknown;
 	authortime?: unknown;
+	addons?: unknown;
 	props: object[];
 	cps: unknown[];
 	pos: unknown;

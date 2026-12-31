@@ -3,6 +3,7 @@ import { isActingAsAdmin, logAdminAction } from "@/utils/adminLog.js";
 import { getRules, isMapName, parseCourse, validateCourse } from "@/utils/courseValidation.js";
 import { getUserFromToken } from "@/utils/devices.js";
 import { generateCode, randomNum } from "@/utils/functions.js";
+import { getWorkshopItems } from "@/modules/workshop.js";
 import { limits } from "@/plugins/rateLimit.js";
 import { compressCourse, CourseTooBigError, decompressCourse, MAX_COURSE_SIZE } from "@/utils/lzma.js";
 import { checkRun, parseSettings, parseSplits, savePendingRecord, saveRecord } from "@/utils/records.js";
@@ -50,6 +51,7 @@ const encodeCourse = async (fastify: FastifyInstance, course: Course, version: 1
 			map: course.mapName,
 			mapversion: content.map === course.mapName ? content.mapversion : undefined,
 			authortime: authorTime ?? undefined,
+			addons: content.addons,
 			course: inner,
 		}),
 	);
@@ -596,6 +598,8 @@ const router = (fastify: FastifyInstance, _options: object) => {
 			.toArray();
 
 		const viewer = await getSessionUser(fastify, req);
+		const addonIds = (data?.addons as string[] | undefined) ?? [];
+		const addons = await getWorkshopItems(addonIds);
 
 		reply.status(200).send({
 			code: reply.statusCode,
@@ -606,6 +610,7 @@ const router = (fastify: FastifyInstance, _options: object) => {
 				entities: data ? data.entities.length + (data.spawnables?.length ?? 0) : null,
 				speedLimit: data ? (data.speed ?? 0) : null,
 				rules: data ? getRules(data) : null,
+				addons: addonIds.map(id => ({ id, title: addons.get(id)?.title ?? null })),
 				players: stats?.[0]?.players ?? 0,
 				bestTime: stats?.[0]?.best ?? null,
 				averageTime: stats?.[0]?.average ?? null,
