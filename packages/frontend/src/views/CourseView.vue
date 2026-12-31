@@ -165,16 +165,17 @@ const isMine = (steamId: string) => me.value?.steamId === steamId;
 					</p>
 				</div>
 
+				<Hint :text="$t('card.copyCode')">
+					<button
+						class="hud-panel hud-edge flex max-w-full cursor-pointer items-center gap-3 self-start px-4 py-2 text-left font-hud text-2xl transition-colors hover:border-hl hover:text-hl"
+						@click="copy(course.data.value.code, $t('course.codeCopied'))"
+					>
+						{{ course.data.value.code }}
+						<HudIcon name="copy" class="size-4" />
+					</button>
+				</Hint>
+
 				<div class="flex flex-wrap items-stretch gap-2">
-					<Hint :text="$t('card.copyCode')">
-						<button
-							class="hud-panel hud-edge flex cursor-pointer items-center gap-3 px-4 py-2 font-hud text-2xl transition-colors hover:border-hl hover:text-hl"
-							@click="copy(course.data.value.code, $t('course.codeCopied'))"
-						>
-							{{ course.data.value.code }}
-							<HudIcon name="copy" class="size-4" />
-						</button>
-					</Hint>
 					<Button
 						as="a"
 						:href="courseFileUrl(course.data.value.code)"

@@ -47,10 +47,10 @@ const stats = computed<Array<{ icon: HudIconName; value: number; tip: string }>>
 				<Tooltip>
 					<TooltipTrigger as-child>
 						<button
-							class="relative z-10 flex shrink-0 cursor-pointer items-center gap-1.5 border border-foreground/30 px-1.5 font-hud text-sm transition-colors hover:border-hl hover:text-hl"
+							class="relative z-10 flex max-w-40 shrink-0 cursor-pointer items-center gap-1.5 border border-foreground/30 px-1.5 font-hud text-sm transition-colors hover:border-hl hover:text-hl"
 							@click="copy(course.code, $t('card.codeCopied', { code: course.code }))"
 						>
-							{{ course.code }}
+							<span class="truncate">{{ course.code }}</span>
 							<HudIcon name="copy" class="size-3" />
 						</button>
 					</TooltipTrigger>
