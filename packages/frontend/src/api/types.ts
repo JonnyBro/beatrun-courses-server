@@ -47,6 +47,10 @@ export type Course = {
 	runsCount: number;
 	uploadedAt: number;
 	updatedAt: number | null;
+	/** Grows when the course itself changes, a new name doesn't count */
+	revision: number;
+	crc: string | null;
+	authorTime: number | null;
 	author: PublicUser;
 	preview: string | null;
 	mapTitle: string | null;
@@ -57,6 +61,9 @@ export type CourseDetails = Course & {
 	checkpoints: number | null;
 	entities: number | null;
 	speedLimit: number | null;
+	rules: RunSettings | null;
+	/** Workshop addons without the map */
+	addons: { id: string; title: string | null }[];
 	players: number;
 	bestTime: number | null;
 	averageTime: number | null;

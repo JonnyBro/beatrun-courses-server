@@ -118,7 +118,24 @@
 			"elementsHint": "{props} props, {entities} entities",
 			"uploaded": "Uploaded"
 		},
+		"addons": {
+			"title": "Addons",
+			"hint": "The course uses things from these Workshop addons, subscribe to them before playing."
+		},
+		"rules": {
+			"title": "Course rules",
+			"hint": "Set by the author, they replace the server's settings in the game."
+		},
+		"medals": {
+			"title": "Medals",
+			"hint": "Counted from the author's best time on the course.",
+			"author": "Author's time",
+			"gold": "Gold",
+			"silver": "Silver",
+			"bronze": "Bronze"
+		},
 		"tips": {
+			"version": "Grows by one when the course itself is changed and the times are wiped. A new name doesn't count",
 			"record": "Fastest time anyone has finished this course in",
 			"average": "Average of every player's best time",
 			"players": "How many players have finished this course",
@@ -138,6 +155,7 @@
 		"deleted": "Course deleted",
 		"downloadFile": "Download file",
 		"updated": "updated {when}",
+		"version": "version {n}",
 		"update": {
 			"button": "Update",
 			"title": "Update course file",
@@ -147,7 +165,7 @@
 			"lostRuns": "The runs counter ({n}) is reset to zero",
 			"lostTimes": "Record and average time are gone until people play again",
 			"lostPoints": "Players lose the leaderboard points they had from this course",
-			"kept": "Kept: code, author, upload date and downloads. The name and speed limit come from the new file.",
+			"kept": "Kept: code, author, upload date and downloads. The name and speed limit come from the new file. If the course itself is the same and only its name or format changed, the times stay too.",
 			"file": "Course file",
 			"fileHint": "The file the game saved in garrysmod/data/beatrun/courses/<map>/",
 			"confirm": "I understand that every time on this course will be deleted and can't be restored",

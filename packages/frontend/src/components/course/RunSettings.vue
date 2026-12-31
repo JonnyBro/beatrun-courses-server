@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { RunSettings } from "@/api/types";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { formatNumber } from "@/lib/format";
+import { DEFAULTS, settingText, type SettingKey } from "@/lib/runSettings";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
@@ -9,48 +9,19 @@ const props = defineProps<{
 	settings: RunSettings | null;
 	/** Speed limit of the course. Without it the limit of the run is shown, but not compared */
 	speedLimit?: number;
+	rules?: RunSettings | null;
 }>();
 
 const { t } = useI18n();
 
-// Defaults of the game's convars
-const DEFAULTS = {
-	purist: true,
-	puristWallrun: true,
-	kickGlitch: 2,
-	speedLimit: 325,
-	gravity: 600,
-	airAccelerate: 10,
-	overdrive: true,
-	rollSpeedLoss: true,
-	dropkick: true,
-	quakeJump: true,
-	sideStep: true,
-	totsugeki: true,
-	totsugekiSpam: false,
-	totsugekiHeading: false,
-	totsugekiDir: false,
-	quickturnGround: false,
-};
-type Key = keyof typeof DEFAULTS;
-
-const KICK_GLITCH = ["off", "original", "mirrorsEdge"];
-
-const valueText = (key: Key, value: boolean | number) => {
-	if (typeof value === "boolean") return t(value ? "runSettings.on" : "runSettings.off");
-	if (key === "kickGlitch" && KICK_GLITCH[value]) return t(`runSettings.kickGlitchModes.${KICK_GLITCH[value]}`);
-
-	return formatNumber(value);
-};
-
 const rows = computed(() =>
-	(Object.keys(DEFAULTS) as Key[]).flatMap(key => {
+	(Object.keys(DEFAULTS) as SettingKey[]).flatMap(key => {
 		const value = props.settings?.[key];
 		if (value === undefined) return [];
 
-		const expected = key === "speedLimit" ? (props.speedLimit ?? value) : DEFAULTS[key];
+		const expected = key === "speedLimit" ? (props.speedLimit ?? value) : (props.rules?.[key] ?? DEFAULTS[key]);
 
-		return [{ key, text: valueText(key, value), custom: value !== expected }];
+		return [{ key, text: settingText(t, key, value), custom: value !== expected }];
 	}),
 );
 const customCount = computed(() => rows.value.filter(r => r.custom).length);

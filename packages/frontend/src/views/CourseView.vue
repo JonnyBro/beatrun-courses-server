@@ -10,6 +10,7 @@ import SectionTitle from "@/components/common/SectionTitle.vue";
 import StatTile from "@/components/common/StatTile.vue";
 import UserLink from "@/components/common/UserLink.vue";
 import CoursePreview from "@/components/course/CoursePreview.vue";
+import MedalIcon from "@/components/course/MedalIcon.vue";
 import RunSettings from "@/components/course/RunSettings.vue";
 import UpdateCourseDialog from "@/components/course/UpdateCourseDialog.vue";
 import HudIcon from "@/components/icons/HudIcon.vue";
@@ -29,6 +30,8 @@ import {
 	formatTimePrecise,
 	workshopUrl,
 } from "@/lib/format";
+import { getMedal, MEDALS, medalTime } from "@/lib/medals";
+import { DEFAULTS, settingText, type SettingKey } from "@/lib/runSettings";
 import { getErrorMessage } from "@/plugins/axios";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { AxiosError } from "axios";
@@ -79,6 +82,14 @@ const removal = useMutation({
 	},
 	onError: error => toast.error(getErrorMessage(error)),
 });
+
+const rules = computed(() =>
+	(Object.keys(DEFAULTS) as SettingKey[]).flatMap(key => {
+		const value = course.data.value?.rules?.[key];
+
+		return value === undefined ? [] : [{ key, text: settingText(t, key, value) }];
+	}),
+);
 
 const isMine = (steamId: string) => me.value?.steamId === steamId;
 </script>
@@ -136,6 +147,12 @@ const isMine = (steamId: string) => me.value?.steamId === steamId;
 								</Hint>
 							</template>
 						</i18n-t>
+						|
+						<Hint :text="$t('course.tips.version')">
+							<span class="cursor-help underline decoration-dotted underline-offset-4">
+								{{ $t("course.version", { n: course.data.value.revision }) }}
+							</span>
+						</Hint>
 						<template v-if="course.data.value.updatedAt">
 							|
 							<Hint :text="formatDateTime(course.data.value.updatedAt)">
@@ -288,6 +305,46 @@ const isMine = (steamId: string) => me.value?.steamId === steamId;
 			/>
 		</section>
 
+		<section v-if="course.data.value.addons.length" class="space-y-4">
+			<SectionTitle :title="$t('course.addons.title')" :subtitle="$t('course.addons.hint')" />
+			<div class="flex flex-wrap gap-2">
+				<Button
+					v-for="addon in course.data.value.addons"
+					:key="addon.id"
+					as="a"
+					:href="workshopUrl(addon.id)"
+					target="_blank"
+					rel="noopener"
+					variant="outline"
+				>
+					<ExternalLink />
+					{{ addon.title ?? addon.id }}
+				</Button>
+			</div>
+		</section>
+
+		<section v-if="rules.length" class="space-y-4">
+			<SectionTitle :title="$t('course.rules.title')" :subtitle="$t('course.rules.hint')" />
+			<dl class="hud-panel grid gap-x-10 gap-y-1 px-4 py-3 sm:grid-cols-2">
+				<div v-for="rule in rules" :key="rule.key" class="flex justify-between gap-4">
+					<dt class="text-muted-foreground">{{ $t(`runSettings.names.${rule.key}`) }}</dt>
+					<dd class="text-right">{{ rule.text }}</dd>
+				</div>
+			</dl>
+		</section>
+
+		<section v-if="course.data.value.authorTime" class="space-y-4">
+			<SectionTitle :title="$t('course.medals.title')" :subtitle="$t('course.medals.hint')" />
+			<div class="grid grid-cols-2 gap-3 md:grid-cols-4">
+				<StatTile v-for="medal in MEDALS" :key="medal" :label="$t(`course.medals.${medal}`)" value="">
+					<span class="flex items-center gap-2">
+						<MedalIcon :medal="medal" />
+						{{ formatTime(medalTime(medal, course.data.value.authorTime)) }}
+					</span>
+				</StatTile>
+			</div>
+		</section>
+
 		<section class="space-y-4">
 			<SectionTitle
 				:title="$t('course.leaderboard')"
@@ -346,6 +403,9 @@ const isMine = (steamId: string) => me.value?.steamId === steamId;
 								<TableCell><PositionBadge :position="record.position" star /></TableCell>
 								<TableCell data-main class="max-w-56"><UserLink :user="record.player" /></TableCell>
 								<TableCell class="text-right font-hud text-base">
+									<span class="mr-2 empty:hidden">
+										<MedalIcon :medal="getMedal(record.time, course.data.value.authorTime)" />
+									</span>
 									<Hint :text="formatTimePrecise(record.time)">
 										<span class="cursor-help">{{ formatTime(record.time) }}</span>
 									</Hint>
@@ -360,6 +420,7 @@ const isMine = (steamId: string) => me.value?.steamId === steamId;
 									<RunSettings
 										:settings="record.settings"
 										:speed-limit="course.data.value.speedLimit || 325"
+										:rules="course.data.value.rules"
 									/>
 								</TableCell>
 								<TableCell

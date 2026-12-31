@@ -25,7 +25,27 @@ Course file structure (from 0 to 6):
 	Entities,
 	Restrict player's speed (0 is default, 325) | undefined,
 */
+/** The first version of the format */
 export type CourseData = [Array<object>, Array<object>, string, number, string, Array<object>, number?, Array<object>?];
+
+export interface CourseContent {
+	version: 1 | 2;
+	name: unknown;
+	/** Only the second version has them */
+	map?: unknown;
+	mapversion?: unknown;
+	authortime?: unknown;
+	addons?: unknown;
+	props: object[];
+	cps: unknown[];
+	pos: unknown;
+	ang: unknown;
+	entities: object[];
+	speed?: unknown;
+	spawnables?: object[];
+	/** Rules set by the author, the same names as in RunSettings */
+	rules?: unknown;
+}
 
 export interface User extends mongodb.WithId<mongodb.BSON.Document> {
 	steamId: string;
@@ -59,6 +79,10 @@ export interface Course extends mongodb.WithId<mongodb.BSON.Document> {
 	workshopId: string | null;
 	/** CRC32 of the course JSON as a decimal string, same as util.CRC() in GMod */
 	crc?: string;
+	/** How many times the course itself was changed, plus one. Missing until the first change */
+	revision?: number;
+	/** From the course file, used until the author has a record on the course */
+	authorTime?: number | null;
 }
 
 /** Game settings a run was made with, reported by the game */

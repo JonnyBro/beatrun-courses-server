@@ -1,5 +1,6 @@
 import { getWorkshopItems } from "@/modules/workshop.js";
-import { Course, CourseData, CourseRecord, User } from "@/types.js";
+import { Course, CourseRecord, User } from "@/types.js";
+import { parseCourse } from "@/utils/courseValidation.js";
 import { FastifyInstance, FastifyReply, FastifyRequest, preHandlerHookHandler } from "fastify";
 import { brotliDecompressSync } from "zlib";
 
@@ -22,6 +23,9 @@ export interface PublicCourse {
 	runsCount: number;
 	uploadedAt: number;
 	updatedAt: number | null;
+	revision: number;
+	crc: string | null;
+	authorTime: number | null;
 	author: PublicUser;
 	preview: string | null;
 	mapTitle: string | null;
@@ -87,10 +91,23 @@ export const getUsersMap = async (fastify: FastifyInstance, steamIds: string[]) 
 	return new Map((users ?? []).map(u => [u.steamId, u]));
 };
 
+export const getAuthorTimes = async (fastify: FastifyInstance, courses: Course[]) => {
+	const authors = courses
+		.filter(c => c.uploadedBy?.steamId)
+		.map(c => ({ courseCode: c.code, steamId: c.uploadedBy.steamId }));
+	const records = authors.length
+		? ((await fastify.getCollection("records")?.find({ $or: authors }).toArray()) as CourseRecord[] | undefined)
+		: [];
+	const times = new Map(records?.map(r => [r.courseCode, r.time]));
+
+	return new Map(courses.map(c => [c.code, times.get(c.code) ?? c.authorTime ?? null]));
+};
+
 export const toPublicCourses = async (fastify: FastifyInstance, courses: Course[]): Promise<PublicCourse[]> => {
-	const [users, workshop] = await Promise.all([
+	const [users, workshop, authorTimes] = await Promise.all([
 		getUsersMap(fastify, courses.map(c => c.uploadedBy?.steamId).filter(Boolean)),
 		getWorkshopItems(courses.map(c => c.workshopId)),
+		getAuthorTimes(fastify, courses),
 	]);
 
 	return courses.map(c => {
@@ -106,6 +123,9 @@ export const toPublicCourses = async (fastify: FastifyInstance, courses: Course[
 			runsCount: c.runsCount ?? 0,
 			uploadedAt: c.uploadedAt,
 			updatedAt: c.updatedAt ?? null,
+			revision: c.revision ?? 1,
+			crc: c.crc ?? null,
+			authorTime: authorTimes.get(c.code) ?? null,
 			author: toPublicUser(users.get(c.uploadedBy?.steamId), c.uploadedBy),
 			preview: item?.preview ?? null,
 			mapTitle: item?.title ?? null,
@@ -119,8 +139,9 @@ export const decodeCourseData = (course: Course) => {
 	if (!course.data) return;
 
 	try {
-		const json = Buffer.from(brotliDecompressSync(course.data.buffer)).toString("utf-8");
-		return JSON.parse(json) as CourseData;
+		const parsed = parseCourse(Buffer.from(brotliDecompressSync(course.data.buffer)).toString("utf-8"));
+
+		return "error" in parsed ? undefined : parsed;
 	} catch {
 		return;
 	}

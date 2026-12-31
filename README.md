@@ -12,10 +12,11 @@ Community version is hosted at **[courses.jbro.top](https://courses.jbro.top)**,
 ## Features
 
 - Website with every uploaded course: search, filters by map and author, Workshop previews and a download button for the course file.
+- Medals on courses, counted from the author's best time.
 - Leaderboards for every course and global ones for players and creators. Times are sent by the game when you finish a course.
 - Points: a course is worth 100 points for every player who finished it, up to 1000. The record holder gets all of them, everyone else gets `worth * record / their time`.
 - Player profiles with their times and courses.
-- Updating a course without changing its code, from the game or from the website. Its leaderboard gets wiped.
+- Updating a course without changing its code, from the game or from the website. Its leaderboard gets wiped and its version grows by one, unless only the name changed.
 - Admin panel for users, courses and times, and bans with a reason that the player sees on the site and in the game.
 - Steam login, 5 themes from the game and English and Russian translations.
 
@@ -90,7 +91,7 @@ Headers: authorization: <token>, hash: <Course_ID>, code: <course code, optional
 Body:    time=<seconds>, splits=<JSON array of seconds between checkpoints>, settings=<JSON object, optional>
 ```
 
-Saves a finished run. The game knows a loaded course only by `Course_ID` (`util.CRC()` of the course JSON), so every course stores the same CRC32 in `crc`. Only the best time per player is kept, every call counts as a run.
+Saves a finished run. The game knows a loaded course only by `Course_ID` (`util.CRC()` of the course JSON, in the new format only of the `course` string inside), so every course stores the same CRC32 in `crc`. Only the best time per player is kept, every call counts as a run.
 Answers `{ code, message, data: { code, name, personalBest, best, position } }`, or `404` if the course isn't in the database.
 `code` is only used when that course has the same CRC, courses with the same content share it. A run whose splits don't add up to the time or don't match the checkpoints is rejected with `400`. A run faster than `sv_maxvelocity` allows between two checkpoints answers `202` and waits for an admin in `pendingRecords`, unless the player already has a better time, then it only counts as a run.
 
@@ -102,7 +103,18 @@ Headers: authorization: <token>, code: <course code>, mapname: <map>, workshopid
 Body:    data=<base64 course file>
 ```
 
-Replaces the course file and keeps the code. Only for the author or an admin and only from the course's map. Wipes the leaderboard.
+Replaces the course file and keeps the code. Only for the author or an admin and only from the course's map. Wipes the leaderboard, unless the course itself is the same and only its name or format changed.
+
+#### Course format
+
+- The first version is a JSON array.
+- The second one is `{ "version": 2, "name": "...", "map": "...", "mapversion": 1, "authortime": 43.015, "addons": ["104691717"], "course": "..." }`. `course` is a JSON string with the course itself, an old array can be there too.
+- A checkpoint is a position, or `{ "pos", "ang", "tall", "ring" }` in the second version. `ang` is there only if it's tilted.
+- `rules` inside of `course` are the author's rules with the same names as in `settings` of a run, without `speedLimit` and `quickturnGround`. A setting that is the same as the rule isn't shown as changed.
+- `addons` are the Workshop ids of the addons the course needs, up to 50, without the map.
+- `authortime` is the time medals are counted from. The site replaces it with the author's record on the course if there is one.
+
+Send `format: 2` in the headers of `GET /api/courses/download` to get the second version. Old courses are converted on the way, their CRC and times stay the same. Without this header the game gets the array, or `400` if the course was made in the new format. `GET /api/courses/file/:code` gives the version the course was uploaded in.
 
 ### Website
 
@@ -111,10 +123,10 @@ Replaces the course file and keeps the code. Only for the author or an admin and
 | GET                | `/api/stats`                                                               | Totals, up to a minute old                                   |
 | GET                | `/api/courses/search?q&map&author&sort&page&limit`                         | `sort`: newest, oldest, downloads, runs, name                |
 | GET                | `/api/courses/maps`                                                        | Maps with course counts, up to a minute old                  |
-| GET                | `/api/courses/info/:code`                                                  | Course details and stats                                     |
+| GET                | `/api/courses/info/:code`                                                  | Course details, stats, `crc` and `revision`                  |
 | GET                | `/api/courses/info/:code/records?page&limit`                               | Course leaderboard                                           |
 | GET                | `/api/courses/file/:code`                                                  | Course file as the game saves it                             |
-| PUT                | `/api/courses/info/:code/file`                                             | Owner or admin, `{ data: base64 }`, wipes the leaderboard    |
+| PUT                | `/api/courses/info/:code/file`                                             | Owner or admin, `{ data: base64 }`, see `/update` above      |
 | DELETE             | `/api/courses/info/:code`                                                  | Owner or admin                                               |
 | GET                | `/api/leaderboard/players` / `/api/leaderboard/creators`                   | Global leaderboards                                          |
 | GET                | `/api/users/me`                                                            | Current user with ban and `legacyKey`, `null` for guests     |
