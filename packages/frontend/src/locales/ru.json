@@ -92,7 +92,9 @@
 		"downloadsTip": "Скачиваний: {n}",
 		"runsTip": "Завершённых забегов: {n}",
 		"elementsTip": "Объектов на курсе: {n}",
-		"downloadFile": "Скачать файл курса"
+		"downloadFile": "Скачать файл курса",
+		"showList": "Показать списком",
+		"showGrid": "Показать сеткой"
 	},
 	"course": {
 		"notFound": "Курс не найден",

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import HudIcon, { type HudIconName } from "@/components/icons/HudIcon.vue";
 import { cn } from "@/lib/utils";
+import type { LucideIcon } from "@lucide/vue";
 import type { HTMLAttributes } from "vue";
 import Hint from "./Hint.vue";
 
@@ -10,7 +10,7 @@ const props = defineProps<{
 	hint?: string;
 	/** Shown on hover, explains what the number means */
 	tip?: string;
-	icon?: HudIconName;
+	icon?: LucideIcon;
 	class?: HTMLAttributes["class"];
 }>();
 </script>
@@ -22,7 +22,7 @@ const props = defineProps<{
 			:tabindex="tip ? 0 : undefined"
 		>
 			<span class="flex items-center gap-1.5 font-hud text-sm uppercase text-muted-foreground sm:truncate">
-				<HudIcon v-if="icon" :name="icon" class="size-3.5" />
+				<component :is="icon" v-if="icon" class="size-3.5 shrink-0" />
 				{{ label }}
 			</span>
 			<span class="font-hud text-2xl leading-none wrap-anywhere sm:truncate sm:text-3xl">

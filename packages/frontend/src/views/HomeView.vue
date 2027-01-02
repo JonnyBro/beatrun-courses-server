@@ -7,11 +7,13 @@ import PaginationBar from "@/components/common/PaginationBar.vue";
 import SectionTitle from "@/components/common/SectionTitle.vue";
 import CourseCard from "@/components/course/CourseCard.vue";
 import CourseCardSkeleton from "@/components/course/CourseCardSkeleton.vue";
+import CourseViewToggle from "@/components/course/CourseViewToggle.vue";
 import PlayerHud from "@/components/home/PlayerHud.vue";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useRouteQuery } from "@/composables/useRouteQuery";
+import { courseGridClass } from "@/lib/courseView";
 import { formatCompact } from "@/lib/format";
 import { keepPreviousData, useQuery } from "@tanstack/vue-query";
 import { watchDebounced } from "@vueuse/core";
@@ -118,20 +120,25 @@ const statItems = computed(() => [
 							</SelectItem>
 						</SelectContent>
 					</Select>
-					<Select v-model="sort">
-						<SelectTrigger class="w-full sm:w-44">
-							<SelectValue />
-						</SelectTrigger>
-						<SelectContent>
-							<SelectItem v-for="s in sorts" :key="s" :value="s">{{ $t(`home.sort.${s}`) }}</SelectItem>
-						</SelectContent>
-					</Select>
+					<div class="flex gap-2">
+						<Select v-model="sort">
+							<SelectTrigger class="w-full sm:w-44">
+								<SelectValue />
+							</SelectTrigger>
+							<SelectContent>
+								<SelectItem v-for="s in sorts" :key="s" :value="s">{{
+									$t(`home.sort.${s}`)
+								}}</SelectItem>
+							</SelectContent>
+						</Select>
+						<CourseViewToggle />
+					</div>
 				</div>
 			</SectionTitle>
 
 			<ErrorState v-if="courses.isError.value" :error="courses.error.value" @retry="courses.refetch()" />
 
-			<div v-else-if="courses.isPending.value" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+			<div v-else-if="courses.isPending.value" :class="courseGridClass">
 				<CourseCardSkeleton v-for="i in 8" :key="i" />
 			</div>
 
@@ -148,8 +155,8 @@ const statItems = computed(() => [
 
 			<template v-else>
 				<div
-					class="grid gap-4 transition-opacity sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-					:class="courses.isPlaceholderData.value && 'opacity-60'"
+					class="transition-opacity"
+					:class="[courseGridClass, courses.isPlaceholderData.value && 'opacity-60']"
 				>
 					<CourseCard v-for="course in courses.data.value.items" :key="course.code" :course="course" />
 				</div>

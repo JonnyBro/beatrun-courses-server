@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useRouteQuery } from "@/composables/useRouteQuery";
 import { formatNumber } from "@/lib/format";
 import { useQuery } from "@tanstack/vue-query";
+import { Box, Download, Play } from "@lucide/vue";
 
 const tab = useRouteQuery("tab", "users");
 const tabs = [
@@ -38,7 +39,7 @@ const { data: stats } = useQuery({ queryKey: ["stats"], queryFn: getStats });
 				:tip="$t('admin.tips.users')"
 			/>
 			<StatTile
-				icon="objects"
+				:icon="Box"
 				:label="$t('admin.stats.courses')"
 				:value="formatNumber(stats?.courses)"
 				:tip="$t('admin.tips.courses')"
@@ -50,13 +51,13 @@ const { data: stats } = useQuery({ queryKey: ["stats"], queryFn: getStats });
 				:tip="$t('admin.tips.times')"
 			/>
 			<StatTile
-				icon="plays"
+				:icon="Play"
 				:label="$t('admin.stats.runs')"
 				:value="formatNumber(stats?.runs)"
 				:tip="$t('admin.tips.runs')"
 			/>
 			<StatTile
-				icon="downloads"
+				:icon="Download"
 				:label="$t('admin.stats.downloads')"
 				:value="formatNumber(stats?.downloads)"
 				:tip="$t('admin.tips.downloads')"

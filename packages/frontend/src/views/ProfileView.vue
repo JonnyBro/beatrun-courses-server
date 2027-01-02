@@ -9,6 +9,7 @@ import StatTile from "@/components/common/StatTile.vue";
 import UserAvatar from "@/components/common/UserAvatar.vue";
 import CourseCard from "@/components/course/CourseCard.vue";
 import CourseCardSkeleton from "@/components/course/CourseCardSkeleton.vue";
+import CourseViewToggle from "@/components/course/CourseViewToggle.vue";
 import DevicesCard from "@/components/profile/DevicesCard.vue";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/composables/useAuth";
 import { usePageTitle } from "@/composables/usePageTitle";
 import { useRouteQuery } from "@/composables/useRouteQuery";
+import { courseGridClass } from "@/lib/courseView";
 import {
 	displayName,
 	formatDate,
@@ -30,7 +32,7 @@ import {
 } from "@/lib/format";
 import { keepPreviousData, useQuery } from "@tanstack/vue-query";
 import { AxiosError } from "axios";
-import { ExternalLink } from "@lucide/vue";
+import { Box, Download, ExternalLink, Play } from "@lucide/vue";
 import { computed, nextTick, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 
@@ -187,7 +189,7 @@ usePageTitle(() => profile.data.value && displayName(profile.data.value.user));
 				:hint="$t('profile.stats.recordsHint')"
 			/>
 			<StatTile
-				icon="plays"
+				:icon="Play"
 				:label="$t('profile.stats.completed')"
 				:tip="$t('profile.tips.completed')"
 				:value="formatNumber(profile.data.value.stats.completed)"
@@ -200,14 +202,14 @@ usePageTitle(() => profile.data.value && displayName(profile.data.value.user));
 				"
 			/>
 			<StatTile
-				icon="objects"
+				:icon="Box"
 				:label="$t('profile.stats.made')"
 				:tip="$t('profile.tips.made')"
 				:value="formatNumber(profile.data.value.stats.courses)"
 				:hint="$t('profile.stats.madeHint')"
 			/>
 			<StatTile
-				icon="downloads"
+				:icon="Download"
 				:label="$t('profile.stats.downloads')"
 				:tip="$t('profile.tips.downloads')"
 				:value="formatNumber(profile.data.value.stats.downloads)"
@@ -315,10 +317,7 @@ usePageTitle(() => profile.data.value && displayName(profile.data.value.user));
 
 			<TabsContent value="courses" class="space-y-4">
 				<ErrorState v-if="courses.isError.value" :error="courses.error.value" @retry="courses.refetch()" />
-				<div
-					v-else-if="courses.isPending.value"
-					class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-				>
+				<div v-else-if="courses.isPending.value" :class="courseGridClass">
 					<CourseCardSkeleton v-for="i in 4" :key="i" />
 				</div>
 				<EmptyState
@@ -327,9 +326,10 @@ usePageTitle(() => profile.data.value && displayName(profile.data.value.user));
 					:description="isOwn ? $t('profile.noCoursesOwn', { key: 'F4' }) : undefined"
 				/>
 				<template v-else>
+					<div class="flex justify-end"><CourseViewToggle /></div>
 					<div
-						class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-						:class="courses.isPlaceholderData.value && 'opacity-60'"
+						class="transition-opacity"
+						:class="[courseGridClass, courses.isPlaceholderData.value && 'opacity-60']"
 					>
 						<CourseCard v-for="course in courses.data.value.items" :key="course.code" :course="course" />
 					</div>

@@ -92,7 +92,9 @@
 		"downloadsTip": "Downloads: {n}",
 		"runsTip": "Finished runs: {n}",
 		"elementsTip": "Objects on the course: {n}",
-		"downloadFile": "Download course file"
+		"downloadFile": "Download course file",
+		"showList": "Show as list",
+		"showGrid": "Show as grid"
 	},
 	"course": {
 		"notFound": "Course not found",

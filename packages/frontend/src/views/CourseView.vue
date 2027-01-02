@@ -13,7 +13,6 @@ import CoursePreview from "@/components/course/CoursePreview.vue";
 import MedalIcon from "@/components/course/MedalIcon.vue";
 import RunSettings from "@/components/course/RunSettings.vue";
 import UpdateCourseDialog from "@/components/course/UpdateCourseDialog.vue";
-import HudIcon from "@/components/icons/HudIcon.vue";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -35,7 +34,7 @@ import { DEFAULTS, settingText, type SettingKey } from "@/lib/runSettings";
 import { getErrorMessage } from "@/plugins/axios";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { AxiosError } from "axios";
-import { ExternalLink, FileUp, Trash2 } from "@lucide/vue";
+import { Box, Copy, Download, ExternalLink, FileUp, Play, Trash2 } from "@lucide/vue";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
@@ -171,7 +170,7 @@ const isMine = (steamId: string) => me.value?.steamId === steamId;
 						@click="copy(course.data.value.code, $t('course.codeCopied'))"
 					>
 						{{ course.data.value.code }}
-						<HudIcon name="copy" class="size-4" />
+						<Copy class="size-4 shrink-0" />
 					</button>
 				</Hint>
 
@@ -183,7 +182,7 @@ const isMine = (steamId: string) => me.value?.steamId === steamId;
 						variant="outline"
 						class="h-auto"
 					>
-						<HudIcon name="downloads" />
+						<Download />
 						{{ $t("course.downloadFile") }}
 					</Button>
 					<Button
@@ -268,13 +267,13 @@ const isMine = (steamId: string) => me.value?.steamId === steamId;
 				:tip="$t('course.tips.players')"
 			/>
 			<StatTile
-				icon="plays"
+				:icon="Play"
 				:label="$t('course.stats.runs')"
 				:value="formatNumber(course.data.value.runsCount)"
 				:tip="$t('course.tips.runs')"
 			/>
 			<StatTile
-				icon="downloads"
+				:icon="Download"
 				:label="$t('course.stats.downloads')"
 				:value="formatNumber(course.data.value.downloadCount)"
 				:tip="$t('course.tips.downloads')"
@@ -285,7 +284,7 @@ const isMine = (steamId: string) => me.value?.steamId === steamId;
 				:tip="$t('course.tips.checkpoints')"
 			/>
 			<StatTile
-				icon="objects"
+				:icon="Box"
 				:label="$t('course.stats.elements')"
 				:value="formatNumber(course.data.value.elementsCount)"
 				:hint="
